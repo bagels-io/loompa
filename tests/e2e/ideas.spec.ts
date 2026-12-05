@@ -4,11 +4,18 @@ import { expect, test } from "@playwright/test";
 
 // The e2e server has no OpenAI key, so this puts a finished run with one idea straight into its
 // throwaway database (playwright.config.ts), then checks the Ideas tab shows it and can dismiss it.
-function seed() {
+const open = () => {
   const db = new DatabaseSync(path.resolve("test-results/data/app.db"));
   db.exec("PRAGMA busy_timeout = 5000");
+  return db;
+};
+
+function seed() {
+  const db = open();
   const now = Date.now();
-  db.prepare("DELETE FROM ideas WHERE user_email = 'local' AND status = 'new'").run();
+  db.prepare("DELETE FROM spec_sources WHERE user_email = 'local'").run();
+  db.prepare("DELETE FROM spec_questions WHERE user_email = 'local'").run();
+  db.prepare("DELETE FROM ideas WHERE user_email = 'local'").run();
   const run = db
     .prepare(
       `INSERT INTO discovery_runs (user_email, status, screenshots, sessions, patterns, ideas, started_at, finished_at)
@@ -22,7 +29,7 @@ function seed() {
                '["Open application","Look up parcel"]', '["ePermits"]', '[]', 3, 18, ?)`,
     )
     .run(run.lastInsertRowid, now);
-  db.prepare(
+  const idea = db.prepare(
     `INSERT INTO ideas (run_id, pattern_id, user_email, name, blurb, problem, solution, prd, minutes_saved, times_per_week,
        hours_per_month, assumptions, confidence, complexity, created_at, updated_at)
      VALUES (?, ?, 'local', 'Permit checker', 'Checks an application against its zone.', 'Three systems, by hand.',
@@ -30,6 +37,7 @@ function seed() {
        '["Seen 3 times in 2 days."]', 'high', 'medium', ?, ?)`,
   ).run(run.lastInsertRowid, pattern.lastInsertRowid, now, now);
   db.close();
+  return Number(idea.lastInsertRowid);
 }
 
 test("the Ideas tab shows an idea, dismisses, restores and resets", async ({ page }) => {
@@ -66,5 +74,77 @@ test("the Ideas tab shows an idea, dismisses, restores and resets", async ({ pag
   await expect(card).toHaveCount(0);
   await expect(page.getByRole("list", { name: "Patterns" })).toHaveCount(0);
   await page.reload();
-  await expect(page.getByText("Permit checker")).toHaveCount(0);
+  // (A build of the same name from another test may be in the Factory panel: Reset keeps builds.)
+  await expect(page.getByRole("list", { name: "Ideas" })).toHaveCount(0);
+  await expect(page.getByText(/^Dismissed \(/)).toHaveCount(0);
+});
+
+// Finalize, with the model's work put straight into the database: questions waiting for answers, then a
+// written spec, then Build.
+test("Finalize: answer the questions in a popup, review the spec, build", async ({ page }) => {
+  await page.goto("/app/ideas");
+  const id = seed();
+  const db = open();
+  const now = Date.now();
+  const q = db.prepare(
+    `INSERT INTO spec_questions (idea_id, user_email, round, position, kind, prompt, why, options, suggested, created_at)
+     VALUES (?, 'local', 1, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+  q.run(id, 0, "url", "Where is the zoning code?", "The limits come from it.", "[]", "http://city.test/code.html", now);
+  q.run(id, 1, "choice", "What should it give you?", "", '["A decision","A decision and the letter"]', "A decision", now);
+  q.run(id, 2, "document", "Paste your letter template", "", "[]", "", now);
+  db.prepare("UPDATE ideas SET spec_status = 'asking', spec_round = 1 WHERE id = ?").run(id);
+  db.close();
+  await page.reload();
+
+  const card = page.getByRole("list", { name: "Ideas" }).getByRole("listitem").filter({ hasText: "Permit checker" });
+  await card.getByRole("button", { name: "Continue finalizing" }).click();
+  const dialog = page.getByRole("dialog", { name: "Finalize Permit checker" });
+  await expect(dialog.getByLabel("Where is the zoning code?")).toHaveValue("http://city.test/code.html");
+  await expect(dialog.getByRole("radio", { name: "A decision", exact: true })).toBeChecked();
+  await dialog.getByRole("radio", { name: "A decision and the letter" }).check();
+  await dialog.getByLabel("Paste your letter template").fill("Dear {applicant},");
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+
+  // Finish later keeps the answers.
+  await dialog.getByRole("button", { name: "Finish later" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect
+    .poll(() => {
+      const d = open();
+      const r = d.prepare("SELECT answer FROM spec_questions WHERE idea_id = ? AND position = 2").get(id) as {
+        answer: string | null;
+      };
+      d.close();
+      return r.answer;
+    })
+    .toBe("Dear {applicant},");
+
+  // The spec is written (as the model would): the popup shows the summary, and Build hands it over.
+  const d = open();
+  d.prepare(
+    `UPDATE ideas SET spec_status = 'ready', prd = ?, spec_summary = ? WHERE id = ?`,
+  ).run(
+    "## Problem\nThe written spec for the permit checker.",
+    JSON.stringify({
+      what: "Checks a permit application against its zone's limits.",
+      inputs: ["Parcel number"],
+      outputs: ["Accept or return, with reasons"],
+      rules: ["R-1: lot coverage at most 40%"],
+      wording: ["The return letter"],
+      checks: ["300 m² lot, 120 m² footprint → accept"],
+      open_points: [],
+    }),
+    id,
+  );
+  d.close();
+  await page.reload();
+  await card.getByRole("button", { name: "Review the spec" }).click();
+  await expect(dialog.getByText("R-1: lot coverage at most 40%")).toBeVisible();
+  await dialog.getByText("The full spec").click();
+  await expect(dialog.getByText("The written spec for the permit checker.")).toBeVisible();
+  await dialog.getByRole("button", { name: "Build" }).click();
+  await dialog.getByRole("button", { name: "See it in the Factory" }).click();
+  await expect(card.getByText("The factory has it.")).toBeVisible();
 });
