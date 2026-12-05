@@ -182,6 +182,25 @@ On a small machine, lower `"testers"` in `factory.config.json` (each tester is o
 
 It makes no difference to loompa where the worker runs: a laptop today, a server tomorrow. The apps, their saved data and the evidence live in loompa's database either way. The worker's own `runs/` folder keeps the full record of each build (every agent's transcript, every screenshot).
 
+## Running the worker on Railway (or any Docker host)
+
+`factory/Dockerfile` builds the worker with its browsers and OpenAI's Codex; `factory/railway.json` tells Railway to use
+it. Set these variables on the service:
+
+| Variable | Value |
+|---|---|
+| `LOOMPA_URL` | The loompa site, e.g. `https://loompa.bagels.io` |
+| `FACTORY_TOKEN` | The same value as loompa's |
+| `OPENAI_API_KEY` | Your OpenAI key |
+| `SOFTFAC_MODELS` | Optional. Default `{"default":"codex:gpt-5.4"}`; any stage can be set, e.g. `{"default":"codex:gpt-5.4","building_test_in_browser":"codex:gpt-5.4@low"}` |
+
+On start, `deploy/start.sh` makes one small Codex call with that key and model. If anything is missing or the call
+fails, it says why in the logs and does not start the worker, so it never takes a build only to fail it. There is no
+port to expose. Only one worker should take a site's builds at a time if they use different models, or the app a
+person gets depends on which worker picked it up.
+
+From a checkout: `cd factory && railway init && railway up` (then set the variables above in the service's settings).
+
 ## Apps that read other systems
 
 An app can read the pages and data files a spec names, when it runs: a path on loompa's own site (such as
