@@ -515,6 +515,17 @@ type IdeaRow = Omit<Idea, "pattern" | "evidence" | "assumptions" | "limitations"
   prd: string;
 };
 
+/** Only the screenshots that still exist: a deleted one would show as a broken image. */
+function stillThere(ids: number[]): number[] {
+  if (!ids.length) return [];
+  const kept = new Set(
+    all<{ id: number }>(`SELECT id FROM captures WHERE id IN (${ids.map(() => "?").join(",")})`, ...ids).map(
+      (c) => c.id,
+    ),
+  );
+  return ids.filter((id) => kept.has(id));
+}
+
 function toIdea(r: IdeaRow): Idea {
   const p = r.pattern_id ? get<PatternRow>("SELECT * FROM patterns WHERE id = ?", r.pattern_id) : undefined;
   return {
@@ -524,7 +535,7 @@ function toIdea(r: IdeaRow): Idea {
     blurb: r.blurb,
     problem: r.problem,
     solution: r.solution,
-    evidence: parse<number[]>(r.evidence, []),
+    evidence: stillThere(parse<number[]>(r.evidence, [])),
     minutes_saved: r.minutes_saved,
     times_per_week: r.times_per_week,
     hours_per_month: r.hours_per_month,
