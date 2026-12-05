@@ -141,7 +141,12 @@ describe("looking for ideas", () => {
 
   it("stores patterns and ideas, keeping only screenshots it was given", async () => {
     const ids = [await shot(120), await shot(116), await shot(60), await shot(52)];
-    const discover = fake(answer([[ids[0], ids[1], 99999], [ids[2], ids[3]]]));
+    const discover = fake(
+      answer([
+        [ids[0], ids[1], 99999],
+        [ids[2], ids[3]],
+      ]),
+    );
     const run = start();
     await runDiscovery(run, discover);
 
@@ -240,7 +245,10 @@ describe("looking for ideas", () => {
     expect(first.started).toBe(true);
     expect(startDiscovery(USER, true)).toMatchObject({ started: false, run: { id: first.run.id } });
 
-    await runDiscovery(first.run.id, vi.fn(async () => Promise.reject(new Error("model down"))));
+    await runDiscovery(
+      first.run.id,
+      vi.fn(async () => Promise.reject(new Error("model down"))),
+    );
     expect(discoveryState(USER).run).toMatchObject({ status: "failed", error: "model down" });
     expect(startDiscovery(USER, false).started).toBe(true);
   });

@@ -29,13 +29,15 @@ function seed() {
                '["Open application","Look up parcel"]', '["ePermits"]', '[]', 3, 18, ?)`,
     )
     .run(run.lastInsertRowid, now);
-  const idea = db.prepare(
-    `INSERT INTO ideas (run_id, pattern_id, user_email, name, blurb, problem, solution, prd, minutes_saved, times_per_week,
+  const idea = db
+    .prepare(
+      `INSERT INTO ideas (run_id, pattern_id, user_email, name, blurb, problem, solution, prd, minutes_saved, times_per_week,
        hours_per_month, assumptions, confidence, complexity, created_at, updated_at)
      VALUES (?, ?, 'local', 'Permit checker', 'Checks an application against its zone.', 'Three systems, by hand.',
        'Paste it in; it checks the limits.', '## Problem\nA long enough PRD.', 5, 10, 3.6,
        '["Seen 3 times in 2 days."]', 'high', 'medium', ?, ?)`,
-  ).run(run.lastInsertRowid, pattern.lastInsertRowid, now, now);
+    )
+    .run(run.lastInsertRowid, pattern.lastInsertRowid, now, now);
   db.close();
   return Number(idea.lastInsertRowid);
 }
@@ -91,7 +93,16 @@ test("Finalize: answer the questions in a popup, review the spec, build", async 
      VALUES (?, 'local', 1, ?, ?, ?, ?, ?, ?, ?)`,
   );
   q.run(id, 0, "url", "Where is the zoning code?", "The limits come from it.", "[]", "http://city.test/code.html", now);
-  q.run(id, 1, "choice", "What should it give you?", "", '["A decision","A decision and the letter"]', "A decision", now);
+  q.run(
+    id,
+    1,
+    "choice",
+    "What should it give you?",
+    "",
+    '["A decision","A decision and the letter"]',
+    "A decision",
+    now,
+  );
   q.run(id, 2, "document", "Paste your letter template", "", "[]", "", now);
   db.prepare("UPDATE ideas SET spec_status = 'asking', spec_round = 1 WHERE id = ?").run(id);
   db.close();
@@ -123,9 +134,7 @@ test("Finalize: answer the questions in a popup, review the spec, build", async 
 
   // The spec is written (as the model would): the popup shows the summary, and Build hands it over.
   const d = open();
-  d.prepare(
-    `UPDATE ideas SET spec_status = 'ready', prd = ?, spec_summary = ? WHERE id = ?`,
-  ).run(
+  d.prepare(`UPDATE ideas SET spec_status = 'ready', prd = ?, spec_summary = ? WHERE id = ?`).run(
     "## Problem\nThe written spec for the permit checker.",
     JSON.stringify({
       what: "Checks a permit application against its zone's limits.",
