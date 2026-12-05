@@ -1,0 +1,42 @@
+KESTREL FALLS PLANNING & BUILDING DEPARTMENT
+Permit Desk · 40 Quay Street · Kestrel Falls
+
+[DATE]
+
+[APPLICANT]
+[EMAIL]
+
+Re: Building permit application [APPLICATION NO.], [ADDRESS] (parcel [PARCEL])
+
+Dear [APPLICANT],
+
+Thank you for your application. We checked it against Title 17 of the Kestrel Falls Municipal Code for the [ZONE] [ZONE NAME] district[ overlay].
+
+Before we can accept it for plan review, please correct the following:
+
+1. [ITEM]
+2. [ITEM]
+
+Please upload the corrected documents through ePermits within 30 days (§17.90.010). If you have questions, reply to this letter or call the Permit Desk on 555-0142.
+
+Kind regards,
+
+S. Ferreira
+Permit Clerk, Kestrel Falls Planning & Building Department
+
+
+--- Item wording (copy and fill in) ---
+Use: "[USE]" is not a permitted use in the [ZONE] district (§17.20.020).
+Building height: proposed [X] m; maximum in [ZONE] is [Y] m (§17.20.030).
+Front setback: proposed [X] m; minimum in [ZONE] is [Y] m (§17.20.030).
+Side setback: proposed [X] m; minimum in [ZONE] is [Y] m (§17.20.030).
+Rear setback: proposed [X] m; minimum in [ZONE] is [Y] m (§17.20.030).
+Lot coverage: proposed [X]% ([FOOTPRINT] m² on a [LOT] m² lot); maximum in [ZONE] is [Y]% (§17.20.030).
+Parking: [X] spaces proposed; [Y] required (§17.40.010).
+Missing document: [DOCUMENT] (§17.10.050).
+Missing document: Heritage Design Review form (HD-1), required in the Historic District overlay (§17.60.020).
+Missing document: Flood elevation certificate, required in the Flood Zone overlay (§17.60.030).
+
+
+--- If everything complies, send this instead ---
+Your application is complete and meets the Title 17 standards checked at intake. We have accepted it for plan review and will contact you if the plan reviewer needs anything else.

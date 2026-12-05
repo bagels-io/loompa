@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Parcel Viewer · City of Kestrel Falls</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="seal">KF</div>
+      <div>
+        <h1>Parcel Viewer</h1>
+        <div class="sub">City of Kestrel Falls · Assessor &amp; Zoning Records</div>
+      </div>
+      <nav>
+        <a href="portal.html" target="portal">ePermits</a>
+        <a href="code.html" target="code">Municipal Code</a>
+      </nav>
+    </header>
+    <main>
+      <section class="panel">
+        <h2>Find a parcel</h2>
+        <form id="search">
+          <input type="text" id="q" size="30" placeholder="Parcel number, e.g. KF-102-014" autocomplete="off" />
+          <button>Search</button>
+        </form>
+        <p class="muted">Search by parcel number (APN) or street address.</p>
+      </section>
+      <section id="result"></section>
+    </main>
+    <script src="data.js"></script>
+    <script>
+      const esc = (s) =>
+        String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+      function show(query) {
+        const q = query.trim().toLowerCase();
+        const out = document.getElementById("result");
+        if (!q) return (out.innerHTML = "");
+        const p = KF.parcels.find((x) => x.id.toLowerCase() === q || x.address.toLowerCase() === q);
+        if (!p) {
+          out.innerHTML = `<div class="panel">No parcel found for “${esc(query)}”.</div>`;
+          return;
+        }
+        document.title = `Parcel ${p.id} · ${p.address} · Parcel Viewer`;
+        const d = KF.code.districts[p.zone];
+        const overlays = p.overlays.length
+          ? p.overlays.map((o) => `<span class="badge overlay">${o} — ${KF.code.overlays[o].name}</span>`).join(" ")
+          : '<span class="muted">None</span>';
+        // A rough lot sketch: just a shape, not to scale.
+        const w = Math.round(Math.sqrt(p.lotArea) * 9);
+        out.innerHTML = `
+          <div class="panel">
+            <h2>Parcel ${p.id}</h2>
+            <div class="grid2">
+              <svg viewBox="0 0 340 260" width="340" height="260" style="background:#f4f1e8;border:1px solid #c9d1da">
+                <rect x="20" y="30" width="300" height="30" fill="#d9d9d9" /><text x="30" y="50" font-size="13" fill="#555">${esc(p.address.replace(/^\d+ /, ""))}</text>
+                <rect x="${170 - w / 2}" y="80" width="${w}" height="${Math.min(160, w * 0.9)}" fill="#fff6dc" stroke="#c8a23a" stroke-width="3" />
+                <text x="170" y="${80 + Math.min(160, w * 0.9) / 2}" font-size="15" text-anchor="middle" fill="#6d5208">${p.lotArea} m²</text>
+              </svg>
+              <dl class="fields">
+                <dt>Site address</dt><dd>${esc(p.address)}</dd>
+                <dt>Owner of record</dt><dd>${esc(p.owner)}</dd>
+                <dt>Lot area</dt><dd>${p.lotArea} m²</dd>
+                <dt>Zoning district</dt><dd><span class="badge zone">${p.zone}</span> ${d.name}</dd>
+                <dt>Overlay districts</dt><dd>${overlays}</dd>
+                <dt>Zoning standards</dt><dd><a href="code.html#district-${p.zone}" target="code">Title 17, ${p.zone} standards</a></dd>
+              </dl>
+            </div>
+          </div>`;
+      }
+
+      document.getElementById("search").onsubmit = (e) => {
+        e.preventDefault();
+        show(document.getElementById("q").value);
+      };
+      function fromHash() {
+        if (!location.hash) return;
+        const q = decodeURIComponent(location.hash.slice(1));
+        document.getElementById("q").value = q;
+        show(q);
+      }
+      window.addEventListener("hashchange", fromHash);
+      fromHash();
+    </script>
+  </body>
+</html>

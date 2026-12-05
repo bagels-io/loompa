@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>ePermits · Permit Desk · City of Kestrel Falls</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="seal">KF</div>
+      <div>
+        <h1>ePermits</h1>
+        <div class="sub">City of Kestrel Falls · Planning &amp; Building · Permit Desk</div>
+      </div>
+      <nav>
+        <a href="portal.html">Inbox</a>
+        <a href="parcels.html" target="parcels">Parcel Viewer</a>
+        <a href="code.html" target="code">Municipal Code</a>
+        <span>Signed in: S. Ferreira (Permit Clerk)</span>
+      </nav>
+    </header>
+    <main class="grid2">
+      <section class="panel">
+        <h2>Intake queue</h2>
+        <p class="muted">Building permit applications awaiting completeness and zoning check.</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Application</th>
+              <th>Address</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="inbox"></tbody>
+        </table>
+        <p class="muted" id="weeknote"></p>
+      </section>
+      <section class="panel" id="detail">
+        <h2>Select an application</h2>
+        <p class="muted">Choose an application from the intake queue to review it.</p>
+      </section>
+    </main>
+    <script src="data.js"></script>
+    <script>
+      // Which applications show: batch 1 (the recording) by default, batch 2 with ?week=2.
+      const week = new URLSearchParams(location.search).get("week") === "2" ? 2 : 1;
+      const apps = KF.applications.filter((a) => a.batch === week);
+      const decisions = JSON.parse(localStorage.getItem("kf-decisions") || "{}");
+      const esc = (s) =>
+        String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+      const m = (n) => `${n.toFixed(1)} m`;
+
+      function status(id) {
+        const d = decisions[id];
+        if (!d) return '<span class="badge">Awaiting review</span>';
+        return d === "accept"
+          ? '<span class="badge done">Accepted for plan review</span>'
+          : '<span class="badge back">Returned for corrections</span>';
+      }
+
+      function renderInbox(selected) {
+        document.getElementById("inbox").innerHTML = apps
+          .map(
+            (a) => `<tr class="${a.id === selected ? "selected" : ""}">
+              <td><a href="#${a.id}">${a.id}</a><div class="muted">Received ${a.received}</div></td>
+              <td>${esc(a.address)}</td><td>${status(a.id)}</td></tr>`,
+          )
+          .join("");
+        document.getElementById("weeknote").innerHTML =
+          week === 1
+            ? 'Showing week of 30 Nov. <a href="?week=2">Show week of 4 Dec</a>'
+            : 'Showing week of 4 Dec. <a href="?week=1">Show week of 30 Nov</a>';
+      }
+
+      function renderDetail(a) {
+        document.title = `ePermits · ${a.id} · ${a.address}`;
+        const row = (k, v) => `<dt>${k}</dt><dd>${v}</dd>`;
+        document.getElementById("detail").innerHTML = `
+          <h2>${a.id} — ${esc(a.address)}</h2>
+          <dl class="fields">
+            ${row("Applicant", esc(a.applicant))}
+            ${row("Contact email", esc(a.email))}
+            ${row("Site address", esc(a.address))}
+            ${row("Parcel number (APN)", `<a href="parcels.html#${a.parcel}" target="parcels">${a.parcel}</a>`)}
+            ${row("Description of work", esc(a.work))}
+            ${row("Proposed use", esc(a.use))}
+            ${row("Dwelling units", a.units)}
+            ${row("Commercial floor area", `${a.commercialArea} m²`)}
+            ${row("Building height", m(a.height))}
+            ${row("Front setback", m(a.front))}
+            ${row("Side setback (smallest)", m(a.side))}
+            ${row("Rear setback", m(a.rear))}
+            ${row("Building footprint", `${a.footprint} m²`)}
+            ${row("Off-street parking spaces", a.parking)}
+            ${row("Attached documents", a.documents.map((d) => `<span class="doc">${esc(d)}</span>`).join(""))}
+          </dl>
+          <h2 style="margin-top:20px">Intake decision</h2>
+          <p>
+            <label><input type="radio" name="d" value="accept" /> Complete — accept for plan review</label><br />
+            <label><input type="radio" name="d" value="corrections" /> Return to applicant for corrections</label>
+          </p>
+          <p><textarea rows="3" cols="60" placeholder="Internal note (optional)"></textarea></p>
+          <button id="record">Record decision</button> <span id="saved" class="muted"></span>`;
+        const current = decisions[a.id];
+        if (current) document.querySelector(`input[value="${current}"]`).checked = true;
+        document.getElementById("record").onclick = () => {
+          const picked = document.querySelector('input[name="d"]:checked');
+          if (!picked) return;
+          decisions[a.id] = picked.value;
+          localStorage.setItem("kf-decisions", JSON.stringify(decisions));
+          document.getElementById("saved").textContent = "Decision recorded.";
+          renderInbox(a.id);
+        };
+      }
+
+      function route() {
+        const a =
+          apps.find((x) => x.id === location.hash.slice(1)) ||
+          KF.applications.find((x) => x.id === location.hash.slice(1));
+        renderInbox(a && a.id);
+        if (a) renderDetail(a);
+      }
+      window.addEventListener("hashchange", route);
+      route();
+    </script>
+  </body>
+</html>

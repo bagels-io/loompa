@@ -18,7 +18,7 @@ You never write a prompt or have an idea first. Over time you build up a set of 
 
 **Privacy.** Screenshots happen only after you allow them, and you can pause any time. You can delete your data at any time. The apps lumpa builds are meant to run in a sandbox, without access to your files or accounts. This is a hackathon prototype, not a finished security product.
 
-*Named after the small, tireless workers in Willy Wonka's factory: a team quietly making things for you.*
+_Named after the small, tireless workers in Willy Wonka's factory: a team quietly making things for you._
 
 ---
 
@@ -48,6 +48,7 @@ npm run build && npm run test:e2e # Playwright at phone and desktop widths
 | `src/server/notes.ts`, `src/components/note-form.tsx` | The example feature on the starter page. Replace it.                                       |
 | `mac/`                                                | The Mac menu-bar app that sends screenshots (Swift; see `mac/README.md`).                  |
 | `src/server/devices.ts`, `src/server/captures.ts`     | Device tokens and screenshot storage (`DATA_DIR/captures`); routes in `src/app/api/`.      |
+| `demo/kestrel-falls/`, `docs/demo-scenario.md`        | The demo: a made-up city permit desk to record, and what each lumpa stage should produce.  |
 | `tests/unit/`, `tests/e2e/`                           | Vitest and Playwright.                                                                     |
 | `deploy.sh`, `ecosystem.config.cjs`                   | Production: deploy.bagels.io runs deploy.sh on push; PM2 runs the app.                     |
 

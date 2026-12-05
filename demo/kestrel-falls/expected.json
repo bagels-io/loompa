@@ -1,0 +1,470 @@
+{
+  "note": "Expected intake-check results for the Kestrel Falls demo. Made-up data. Checks run in this order; a value exactly at a limit complies. Coverage is footprint / lot area, shown to one decimal place. Parking is rounded up.",
+  "applications": [
+    {
+      "id": "BP-26-0141",
+      "batch": 1,
+      "parcel": "KF-102-014",
+      "zone": "R-1",
+      "lotArea": 620,
+      "overlays": [],
+      "outcome": "accept",
+      "issues": [],
+      "checks": [
+        {
+          "rule": "use",
+          "proposed": "Single-family dwelling",
+          "limit": ["Single-family dwelling", "Accessory dwelling unit"],
+          "pass": true
+        },
+        {
+          "rule": "height",
+          "proposed": 8.4,
+          "limit": 9,
+          "pass": true
+        },
+        {
+          "rule": "frontSetback",
+          "proposed": 6.5,
+          "limit": 6,
+          "pass": true
+        },
+        {
+          "rule": "sideSetback",
+          "proposed": 1.8,
+          "limit": 1.5,
+          "pass": true
+        },
+        {
+          "rule": "rearSetback",
+          "proposed": 9,
+          "limit": 7.5,
+          "pass": true
+        },
+        {
+          "rule": "lotCoverage",
+          "proposed": 38.1,
+          "limit": 40,
+          "pass": true
+        },
+        {
+          "rule": "parking",
+          "proposed": 2,
+          "limit": 2,
+          "pass": true
+        },
+        {
+          "rule": "document",
+          "proposed": "Site plan",
+          "limit": "required",
+          "pass": true
+        },
+        {
+          "rule": "document",
+          "proposed": "Floor plans",
+          "limit": "required",
+          "pass": true
+        },
+        {
+          "rule": "document",
+          "proposed": "Elevation drawings",
+          "limit": "required",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "id": "BP-26-0142",
+      "batch": 1,
+      "parcel": "KF-215-003",
+      "zone": "R-2",
+      "lotArea": 480,
+      "overlays": ["HD"],
+      "outcome": "corrections",
+      "issues": [
+        "Building height: proposed 11.2 m; maximum in R-2 is 10.5 m (§17.20.030).",
+        "Side setback: proposed 1.0 m; minimum in R-2 is 1.2 m (§17.20.030).",
+        "Missing document: Heritage Design Review form (HD-1), required in the Historic District overlay (§17.60.020)."
+      ],
+      "checks": [
+        {
+          "rule": "use",
+          "proposed": "Duplex",
+          "limit": ["Single-family dwelling", "Duplex", "Accessory dwelling unit"],
+          "pass": true
+        },
+        {
+          "rule": "height",
+          "proposed": 11.2,
+          "limit": 10.5,
+          "pass": false
+        },
+        {
+          "rule": "frontSetback",
+          "proposed": 5.2,
+          "limit": 5,
+          "pass": true
+        },
+        {
+          "rule": "sideSetback",
+          "proposed": 1,
+          "limit": 1.2,
+          "pass": false
+        },
+        {
+          "rule": "rearSetback",
+          "proposed": 6.5,
+          "limit": 6,
+          "pass": true
+        },
+        {
+          "rule": "lotCoverage",
+          "proposed": 47.5,
+          "limit": 50,
+          "pass": true
+        },
+        {
+          "rule": "parking",
+          "proposed": 2,
+          "limit": 2,
+          "pass": true
+        },
+        {
+          "rule": "document",
+          "proposed": "Site plan",
+          "limit": "required",
+          "pass": true
+        },
+        {
+          "rule": "document",
+          "proposed": "Floor plans",
+          "limit": "required",
+          "pass": true
+        },
+        {
+          "rule": "document",
+          "proposed": "Elevation drawings",
+          "limit": "required",
+          "pass": true
+        },
+        {
+          "rule": "document",
+          "proposed": "Heritage Design Review form (HD-1)",
+          "limit": "required (HD overlay)",
+          "pass": false
+        }
+      ]
+    },
+    {
+      "id": "BP-26-0143",
+      "batch": 1,
+      "parcel": "KF-308-021",
+      "zone": "C-1",
+      "lotArea": 350,
+      "overlays": ["FZ"],
+      "outcome": "corrections",
+      "issues": [
+        "Rear setback: proposed 2.4 m; minimum in C-1 is 3.0 m (§17.20.030).",
+        "Parking: 5 spaces proposed; 7 required (§17.40.010)."
+      ],
+      "checks": [
+        {
+          "rule": "use",
+          "proposed": "Café or restaurant",
+          "limit": ["Retail shop", "Café or restaurant", "Office"],
+          "pass": true
+        },
+        {
+          "rule": "height",
+          "proposed": 7.5,
+          "limit": 12,
+          "pass": true
+        },
+        {
+          "rule": "frontSetback",
+          "proposed": 0,
+          "limit": 0,
+          "pass": true
+        },
+        {
+          "rule": "sideSetback",
+          "proposed": 0,
+          "limit": 0,
+          "pass": true
+        },
+        {
+          "rule": "rearSetback",
+          "proposed": 2.4,
+          "limit": 3,
+          "pass": false
+        },
+        {
+          "rule": "lotCoverage",
+          "proposed": 76,
+          "limit": 80,
+          "pass": true
+        },
+        {
+          "rule": "parking",
+          "proposed": 5,
+          "limit": 7,
+          "pass": false
+        },
+        {
+          "rule": "document",
+          "proposed": "Site plan",
+          "limit": "required",
+          "pass": true
+        },
+        {
+          "rule": "document",
+          "proposed": "Floor plans",
+          "limit": "required",
+          "pass": true
+        },
+        {
+          "rule": "document",
+          "proposed": "Elevation drawings",
+          "limit": "required",
+          "pass": true
+        },
+        {
+          "rule": "document",
+          "proposed": "Flood elevation certificate",
+          "limit": "required (FZ overlay)",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "id": "BP-26-0144",
+      "batch": 1,
+      "parcel": "KF-110-052",
+      "zone": "R-1",
+      "lotArea": 540,
+      "overlays": [],
+      "outcome": "corrections",
+      "issues": [
+        "Use: \"Short-term rental guesthouse\" is not a permitted use in the R-1 district (§17.20.020).",
+        "Front setback: proposed 4.8 m; minimum in R-1 is 6.0 m (§17.20.030).",
+        "Lot coverage: proposed 42.6% (230 m² on a 540 m² lot); maximum in R-1 is 40% (§17.20.030).",
+        "Missing document: Elevation drawings (§17.10.050)."
+      ],
+      "checks": [
+        {
+          "rule": "use",
+          "proposed": "Short-term rental guesthouse",
+          "limit": ["Single-family dwelling", "Accessory dwelling unit"],
+          "pass": false
+        },
+        {
+          "rule": "height",
+          "proposed": 6,
+          "limit": 9,
+          "pass": true
+        },
+        {
+          "rule": "frontSetback",
+          "proposed": 4.8,
+          "limit": 6,
+          "pass": false
+        },
+        {
+          "rule": "sideSetback",
+          "proposed": 2,
+          "limit": 1.5,
+          "pass": true
+        },
+        {
+          "rule": "rearSetback",
+          "proposed": 8,
+          "limit": 7.5,
+          "pass": true
+        },
+        {
+          "rule": "lotCoverage",
+          "proposed": 42.6,
+          "limit": 40,
+          "pass": false
+        },
+        {
+          "rule": "parking",
+          "proposed": 2,
+          "limit": 2,
+          "pass": true
+        },
+        {
+          "rule": "document",
+          "proposed": "Site plan",
+          "limit": "required",
+          "pass": true
+        },
+        {
+          "rule": "document",
+          "proposed": "Floor plans",
+          "limit": "required",
+          "pass": true
+        },
+        {
+          "rule": "document",
+          "proposed": "Elevation drawings",
+          "limit": "required",
+          "pass": false
+        }
+      ]
+    },
+    {
+      "id": "BP-26-0157",
+      "batch": 2,
+      "parcel": "KF-402-009",
+      "zone": "MU-2",
+      "lotArea": 900,
+      "overlays": [],
+      "outcome": "corrections",
+      "issues": ["Parking: 10 spaces proposed; 12 required (§17.40.010)."],
+      "checks": [
+        {
+          "rule": "use",
+          "proposed": "Mixed use (commercial + apartments)",
+          "limit": ["Retail shop", "Café or restaurant", "Office", "Apartments", "Mixed use (commercial + apartments)"],
+          "pass": true
+        },
+        {
+          "rule": "height",
+          "proposed": 15.5,
+          "limit": 16,
+          "pass": true
+        },
+        {
+          "rule": "frontSetback",
+          "proposed": 2.5,
+          "limit": 2,
+          "pass": true
+        },
+        {
+          "rule": "sideSetback",
+          "proposed": 0,
+          "limit": 0,
+          "pass": true
+        },
+        {
+          "rule": "rearSetback",
+          "proposed": 5,
+          "limit": 4.5,
+          "pass": true
+        },
+        {
+          "rule": "lotCoverage",
+          "proposed": 68,
+          "limit": 70,
+          "pass": true
+        },
+        {
+          "rule": "parking",
+          "proposed": 10,
+          "limit": 12,
+          "pass": false
+        },
+        {
+          "rule": "document",
+          "proposed": "Site plan",
+          "limit": "required",
+          "pass": true
+        },
+        {
+          "rule": "document",
+          "proposed": "Floor plans",
+          "limit": "required",
+          "pass": true
+        },
+        {
+          "rule": "document",
+          "proposed": "Elevation drawings",
+          "limit": "required",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "id": "BP-26-0158",
+      "batch": 2,
+      "parcel": "KF-221-030",
+      "zone": "R-2",
+      "lotArea": 410,
+      "overlays": ["FZ"],
+      "outcome": "corrections",
+      "issues": [
+        "Rear setback: proposed 5.5 m; minimum in R-2 is 6.0 m (§17.20.030).",
+        "Missing document: Flood elevation certificate, required in the Flood Zone overlay (§17.60.030)."
+      ],
+      "checks": [
+        {
+          "rule": "use",
+          "proposed": "Single-family dwelling",
+          "limit": ["Single-family dwelling", "Duplex", "Accessory dwelling unit"],
+          "pass": true
+        },
+        {
+          "rule": "height",
+          "proposed": 9.8,
+          "limit": 10.5,
+          "pass": true
+        },
+        {
+          "rule": "frontSetback",
+          "proposed": 5,
+          "limit": 5,
+          "pass": true
+        },
+        {
+          "rule": "sideSetback",
+          "proposed": 1.2,
+          "limit": 1.2,
+          "pass": true
+        },
+        {
+          "rule": "rearSetback",
+          "proposed": 5.5,
+          "limit": 6,
+          "pass": false
+        },
+        {
+          "rule": "lotCoverage",
+          "proposed": 50,
+          "limit": 50,
+          "pass": true
+        },
+        {
+          "rule": "parking",
+          "proposed": 1,
+          "limit": 1,
+          "pass": true
+        },
+        {
+          "rule": "document",
+          "proposed": "Site plan",
+          "limit": "required",
+          "pass": true
+        },
+        {
+          "rule": "document",
+          "proposed": "Floor plans",
+          "limit": "required",
+          "pass": true
+        },
+        {
+          "rule": "document",
+          "proposed": "Elevation drawings",
+          "limit": "required",
+          "pass": true
+        },
+        {
+          "rule": "document",
+          "proposed": "Flood elevation certificate",
+          "limit": "required (FZ overlay)",
+          "pass": false
+        }
+      ]
+    }
+  ]
+}
