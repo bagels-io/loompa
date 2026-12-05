@@ -30,7 +30,7 @@ You never write a prompt. You never even need the idea. Your work is the prompt.
 | | Step | What happens |
 |---|---|---|
 | 👀 | **Watch** | A Mac menu-bar app takes a screenshot every few minutes while you work. You can pause it any time. |
-| 🧠 | **Understand** | AI describes each screenshot: what you're doing, in which app, and whether it looks like manual, repetitive work. Passwords and private details are flagged and left out. |
+| 🧠 | **Understand** | AI describes each screenshot: what you're doing, in which app, and whether it looks like manual, repetitive work. Screens showing passwords or private details are flagged and blurred, with the reason shown. |
 | 💡 | **Suggest** | When the same kind of work shows up again and again, loompa proposes an app: a name, what it does, the screenshots that led to it, and grades for impact, effort, confidence and risk. Each idea comes with a short product spec. |
 | 🏭 | **Build** | Approve an idea and loompa's "factory" writes the spec's checks, builds a small self-contained app, and tests it against those checks. |
 | 📱 | **Use** | Working apps go into your library, ready to use. If a build fails its checks, loompa says so plainly. |
@@ -55,7 +55,7 @@ This is the kind of work behind YC's [AI for City Hall](https://www.ycombinator.
 | | |
 |---|---|
 | ✅ **Mac app** | Native menu-bar app. Takes screenshots, pauses when you're away, sends them securely. [Released](https://github.com/bagels-io/loompa/releases/latest). |
-| ✅ **Activity timeline** | The web app shows every screenshot, with the time and an AI description of the work being done. Live at [loompa.bagels.io](https://loompa.bagels.io). |
+| ✅ **Activity timeline** | The web app shows every screenshot, with the time and an AI description of the work being done. Delete one or many. Live at [loompa.bagels.io](https://loompa.bagels.io). |
 | ✅ **AI screen reading** | Each screenshot is described for about a third of a cent. |
 | 🚧 **Ideas** | Graded idea cards with a product spec for each. Built and tested; not live yet. |
 | 🚧 **Factory and app library** | Building, testing and publishing the approved apps. In progress. |
@@ -68,13 +68,13 @@ loompa is two apps that talk to each other: a native Mac app and a web app.
 - **Web app:** receives the screenshots and keeps each person's data private to them. AI reads every screenshot and returns structured descriptions, and a second AI step turns patterns across many screenshots into graded ideas and specs.
 - **Safety:**
   - Text on screen is treated as data, never as instructions, so a screenshot can't steer the AI.
-  - Sensitive screens are flagged and kept out of idea-finding.
+  - Sensitive screens (passwords, card numbers, private messages, health records) are flagged with a reason, blurred in the timeline, and kept out of idea-finding.
   - An idea needs at least two real screenshots behind it, or it's dropped.
 - **Quality:** automated tests run on every change, on phone and desktop sizes, and every merge deploys automatically.
 
 ## Privacy
 
-Screenshots are taken only after you allow them, and you can pause or disconnect at any time. Your screenshots are visible only to you. The apps loompa builds are meant to run in a sandbox, without access to your files or accounts. This is a hackathon prototype, not a finished security product.
+Screenshots are taken only after you allow them, and you can pause or disconnect at any time. You can delete any screenshot, or many at once. In this prototype everyone on the team link shares one timeline; per-person sign-in is built in but switched off for the demo. The apps loompa builds are meant to run in a sandbox, without access to your files or accounts. This is a hackathon prototype, not a finished security product.
 
 ## The team
 

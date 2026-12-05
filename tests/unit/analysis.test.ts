@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { analyzeCapture, kickAnalysis, nextToAnalyze, type Describer } from "@/server/analysis";
-import { captureFile, saveCapture, timeline } from "@/server/captures";
+import { captureFile, deleteCaptures, saveCapture, timeline } from "@/server/captures";
 import { get, openDb, useDb } from "@/server/db";
 import { createDevice, deviceForToken } from "@/server/devices";
 
@@ -19,7 +19,9 @@ const fake = (over: object = {}): Describer =>
       category: "documents" as const,
       details: ["Permit 14-022.pdf", "Front setback 5.5 m", "R-2 rules", "a", "b", "too many"],
       repetitive: true,
+      repetitive_reason: "The same check is done on every application.",
       sensitive: false,
+      sensitive_reason: "",
       ...over,
     },
     model: "test-model",
@@ -60,7 +62,9 @@ describe("screenshot analysis", () => {
       title: "Checking a permit application",
       category: "documents",
       repetitive: true,
+      repetitive_reason: "The same check is done on every application.",
       sensitive: false,
+      sensitive_reason: "",
     });
     expect(item.details).toHaveLength(5);
     expect(nextToAnalyze()).toBeNull();
@@ -96,6 +100,42 @@ describe("screenshot analysis", () => {
     await analyzeCapture(c.id, broken);
     expect(get<{ attempts: number }>("SELECT attempts FROM capture_analyses")?.attempts).toBe(3);
     expect(nextToAnalyze(Date.now() + 600_000)).toBeNull();
+  });
+
+  it("keeps the reason only when a screenshot is flagged", async () => {
+    const c = add("flag", "2026-12-05T10:00:00Z");
+    await analyzeCapture(
+      c.id,
+      fake({
+        repetitive: false,
+        repetitive_reason: "stray",
+        sensitive: true,
+        sensitive_reason: "A password field is filled in.",
+      }),
+    );
+    expect(timeline(USER)[0]).toMatchObject({
+      repetitive: false,
+      repetitive_reason: "",
+      sensitive: true,
+      sensitive_reason: "A password field is filled in.",
+    });
+  });
+
+  it("deletes screenshots, but only the owner's", async () => {
+    const a = add("a", "2026-12-05T10:00:00Z");
+    const b = add("b", "2026-12-05T10:01:00Z");
+    await analyzeCapture(a.id, fake());
+    const file = captureFile(USER, a.id)!.path;
+
+    expect(deleteCaptures("someone-else@example.com", [a.id, b.id])).toBe(0);
+    expect(timeline(USER)).toHaveLength(2);
+
+    expect(deleteCaptures(USER, [a.id, a.id, 9999])).toBe(1);
+    expect(timeline(USER).map((i) => i.id)).toEqual([b.id]);
+    expect(captureFile(USER, a.id)).toBeNull();
+    expect(get("SELECT 1 FROM capture_analyses WHERE capture_id = ?", a.id)).toBeUndefined();
+    const { existsSync } = await import("node:fs");
+    expect(existsSync(file)).toBe(false);
   });
 
   it("serves an image only to its owner", () => {
