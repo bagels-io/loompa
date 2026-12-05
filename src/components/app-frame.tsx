@@ -15,15 +15,21 @@ export function AppFrame({ id, title, height = 640 }: { id: number; title: strin
       if (typeof d.height === "number" && d.height > 0) setH(Math.min(Math.ceil(d.height), 4000));
     };
     window.addEventListener("message", onMessage);
+    // The app may have loaded before this listener was there: ask it again.
+    ask();
     return () => window.removeEventListener("message", onMessage);
   }, []);
+
+  function ask() {
+    frame.current?.contentWindow?.postMessage({ source: "softfac-host", type: "height?" }, "*");
+  }
 
   return (
     <iframe
       ref={frame}
       src={`/api/apps/${id}/widget`}
       title={title}
-      loading="lazy"
+      onLoad={ask}
       className="block w-full border-0 bg-background"
       style={{ height: h }}
     />
