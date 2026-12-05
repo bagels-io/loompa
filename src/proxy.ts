@@ -1,9 +1,17 @@
-// Who can open the app. GATE=key: anyone who opened the shared team link (?key=TEAM_KEY, then a
-// cookie); the landing and team pages stay public. GATE=none (the default, and what tests use):
-// everything is open. There are no accounts: see src/server/user.ts.
+// Who can open the app. GATE=key: anyone can look at it (pages and reads), but only someone who
+// opened the shared team link (?key=TEAM_KEY, then a cookie) can change anything: delete, connect a
+// computer, look for ideas, build. GATE=none (the default, and what tests use): everything is open.
+// There are no accounts: see src/server/user.ts.
 import { NextResponse, type NextRequest } from "next/server";
 import { env } from "@/server/env";
-import { TEAM_COOKIE, TEAM_COOKIE_MAX_AGE, cookieMatches, keyMatches, teamCookieValue } from "@/server/team-key";
+import {
+  TEAM_COOKIE,
+  TEAM_COOKIE_MAX_AGE,
+  VIEW_ONLY_HEADER,
+  cookieMatches,
+  keyMatches,
+  teamCookieValue,
+} from "@/server/team-key";
 
 const DEVICE_ROUTES = new Set(["/api/captures", "/api/device"]);
 
@@ -12,6 +20,8 @@ export const isDemo = (pathname: string) => pathname.startsWith("/demo/") && !pa
 
 export function proxy(req: NextRequest) {
   const headers = new Headers(req.headers);
+  // Only the gate says who is view-only, never the browser.
+  headers.delete(VIEW_ONLY_HEADER);
   if (env().GATE === "none") return NextResponse.next({ request: { headers } });
   // The demo's made-up city pages (public/demo/) are public: nothing in them is private, and
   // loompa's own server reads them when they're given as sources while finalizing an idea.
@@ -48,14 +58,20 @@ function teamKeyGate(req: NextRequest, headers: Headers) {
     }
     return res;
   }
-  // The landing and team pages are public; the app behind them is not.
+  // The landing and team pages are public.
   if (req.nextUrl.pathname === "/" || req.nextUrl.pathname === "/team")
     return NextResponse.next({ request: { headers } });
   if (cookieMatches(req.cookies.get(TEAM_COOKIE)?.value, teamKey)) return NextResponse.next({ request: { headers } });
-  if (req.nextUrl.pathname.startsWith("/api/")) {
-    return NextResponse.json({ error: "Open the team link first." }, { status: 401 });
+  // Without the team link the app is view-only: reading is fine (every GET route only reads), and
+  // anything that changes data or spends money (POST, PUT, PATCH, DELETE) needs the link.
+  if (req.method === "GET" || req.method === "HEAD") {
+    headers.set(VIEW_ONLY_HEADER, "1");
+    return NextResponse.next({ request: { headers } });
   }
-  return new NextResponse("This is the loompa team app. Open the link your team shared with you.", {
+  if (req.nextUrl.pathname.startsWith("/api/")) {
+    return NextResponse.json({ error: "View only. Open the team link to make changes." }, { status: 401 });
+  }
+  return new NextResponse("View only. Open the link your team shared with you to make changes.", {
     status: 401,
     headers: { "content-type": "text/plain; charset=utf-8" },
   });

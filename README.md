@@ -96,7 +96,7 @@ loompa is two apps that talk to each other: a native Mac app and a web app.
 
 ## Privacy
 
-Screenshots are taken only after you allow them, and you can pause or disconnect at any time. You can delete any screenshot, or many at once. There are no accounts: it's a demo, so everyone with the team link shares one timeline. The apps loompa builds are shown in a frame inside loompa and have no access to your files. In this prototype that frame is not sandboxed, so that an app can save its own data in loompa; the factory's sandboxed mode is switched off for the demo. This is a hackathon prototype, not a finished security product.
+Screenshots are taken only after you allow them, and you can pause or disconnect at any time. You can delete any screenshot, or many at once. There are no accounts: it's a demo, so anyone can look at the one shared timeline, and only people with the team link can change it. The apps loompa builds are shown in a frame inside loompa and have no access to your files. In this prototype that frame is not sandboxed, so that an app can save its own data in loompa; the factory's sandboxed mode is switched off for the demo. This is a hackathon prototype, not a finished security product.
 
 ## The team
 

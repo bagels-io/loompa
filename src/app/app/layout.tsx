@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import { AppTabs } from "@/components/app-tabs";
 import { Glow, SiteHeader } from "@/components/site-header";
+import { ViewOnlyNote } from "@/components/view-only-note";
 
 // Everything under /app: the menu bar with the three tabs, over the same glow as the landing page.
 export default function AppLayout({ children }: LayoutProps<"/app">) {
@@ -9,6 +11,9 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
       <SiteHeader href="/app">
         <AppTabs />
       </SiteHeader>
+      <Suspense fallback={null}>
+        <ViewOnlyNote />
+      </Suspense>
       {children}
     </div>
   );
