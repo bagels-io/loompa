@@ -25,14 +25,18 @@ export default function Landing() {
 
       <main className="flex flex-1 flex-col items-center justify-center gap-16 px-5 pt-6 pb-[max(4rem,env(safe-area-inset-bottom))]">
         <div className="grid max-w-5xl items-center justify-items-center gap-8 text-center md:grid-cols-[auto_1fr] md:justify-items-start md:gap-14 md:text-left">
-          <Image
-            src="/icon.png"
-            alt={`${site.name} app icon: a document with a table and a chart, half-wrapped in gold foil`}
-            width={512}
-            height={512}
-            priority
-            className="size-36 drop-shadow-xl sm:size-44 md:size-64"
-          />
+          {/* The icon unwraps once, then stays open; with reduced motion it's the still icon. */}
+          <picture>
+            <source srcSet="/icon.png" media="(prefers-reduced-motion: reduce)" />
+            <img
+              src="/landing/unwrap.webp"
+              alt={`${site.name} app icon: a document with a table and a chart, unwrapping from gold foil`}
+              width={512}
+              height={512}
+              fetchPriority="high"
+              className="size-36 drop-shadow-xl sm:size-44 md:size-64"
+            />
+          </picture>
           <div className="grid justify-items-center gap-6 md:justify-items-start">
             <h1 className="max-w-3xl text-5xl font-semibold tracking-tight text-balance sm:text-7xl">
               See how the work really gets done.
