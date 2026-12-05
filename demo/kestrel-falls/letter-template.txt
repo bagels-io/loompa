@@ -1,0 +1,28 @@
+KESTREL FALLS PLANNING & BUILDING DEPARTMENT
+Permit Desk · 40 Quay Street · Kestrel Falls
+
+[DATE]
+
+Dear [APPLICANT],
+
+Re: Building permit application [APPLICATION NO.], [ADDRESS]
+
+Thank you for your application. Before we can accept it, please correct the following:
+
+- [ITEM]
+- [ITEM]
+
+Please resubmit through ePermits within 30 days. If you have questions, call the Permit Desk on 555-0142.
+
+Kind regards,
+S. Ferreira, Permit Clerk
+
+
+--- Item wording (copy and fill in) ---
+Height is [X] m; the limit in [ZONE] is [Y] m.
+Lot coverage is [X]% ([FOOTPRINT] m² on a [LOT] m² lot); the limit in [ZONE] is [Y]%.
+Missing document: [DOCUMENT].
+
+
+--- If everything passes, send this instead of the list ---
+Your application is complete and within the height and lot coverage limits. We have accepted it for plan review.

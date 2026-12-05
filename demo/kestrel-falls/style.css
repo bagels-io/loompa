@@ -1,0 +1,181 @@
+/* A plain, slightly dated council look. Big enough text that the screenshots stay readable. */
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font:
+    16px/1.45 "Helvetica Neue",
+    Arial,
+    sans-serif;
+  color: #1d2733;
+  background: #eef1f4;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 24px;
+  color: #fff;
+  background: #1f3a5a;
+  border-bottom: 4px solid #c8a23a;
+}
+header .seal {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 2px solid #c8a23a;
+  border-radius: 50%;
+  font:
+    bold 13px Georgia,
+    serif;
+}
+header h1 {
+  margin: 0;
+  font:
+    bold 20px Georgia,
+    serif;
+}
+header .sub {
+  font-size: 13px;
+  opacity: 0.85;
+}
+header nav {
+  margin-left: auto;
+  display: flex;
+  gap: 18px;
+  font-size: 14px;
+}
+header nav a {
+  color: #fff;
+}
+main {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 20px 24px 48px;
+}
+.panel {
+  background: #fff;
+  border: 1px solid #c9d1da;
+  border-radius: 3px;
+  padding: 16px 20px;
+  margin-bottom: 16px;
+}
+.panel h2 {
+  margin: 0 0 12px;
+  font:
+    bold 18px Georgia,
+    serif;
+  color: #1f3a5a;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th,
+td {
+  text-align: left;
+  padding: 7px 10px;
+  border-bottom: 1px solid #dde3ea;
+  vertical-align: top;
+}
+th {
+  background: #f3f5f8;
+  font-size: 14px;
+  color: #445264;
+}
+td.num,
+th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+a {
+  color: #1d5fa8;
+}
+.muted {
+  color: #5e6b7a;
+  font-size: 14px;
+}
+.badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: bold;
+  background: #e3e8ee;
+}
+.badge.zone {
+  background: #fdf1cf;
+  color: #6d5208;
+}
+.badge.done {
+  background: #dcefe0;
+  color: #1d5c2c;
+}
+button {
+  font: inherit;
+  padding: 7px 16px;
+  border: 1px solid #1f3a5a;
+  border-radius: 3px;
+  background: #1f3a5a;
+  color: #fff;
+  cursor: pointer;
+}
+input[type="text"],
+textarea,
+select {
+  font: inherit;
+  padding: 7px 10px;
+  border: 1px solid #a9b4c0;
+  border-radius: 3px;
+}
+.grid2 {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  gap: 16px;
+  align-items: start;
+}
+dl.fields {
+  display: grid;
+  grid-template-columns: 230px 1fr;
+  margin: 0;
+}
+dl.fields dt,
+dl.fields dd {
+  margin: 0;
+  padding: 6px 0;
+  border-bottom: 1px solid #e4e9ef;
+}
+dl.fields dt {
+  color: #5e6b7a;
+}
+.doc {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 10px 6px 0;
+  padding: 3px 9px;
+  border: 1px solid #c9d1da;
+  border-radius: 3px;
+  background: #f8f9fb;
+  font-size: 14px;
+}
+.doc::before {
+  content: "PDF";
+  font-size: 10px;
+  font-weight: bold;
+  color: #fff;
+  background: #b3261e;
+  padding: 1px 4px;
+  border-radius: 2px;
+}
+tr.selected td {
+  background: #fff6dc;
+}
+.section-no {
+  font-family: Menlo, monospace;
+  font-size: 14px;
+  color: #6d5208;
+  margin-right: 6px;
+}

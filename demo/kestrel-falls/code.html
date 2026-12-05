@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Kestrel Falls Municipal Code · Title 17 Zoning</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="seal">KF</div>
+      <div>
+        <h1>Kestrel Falls Municipal Code</h1>
+        <div class="sub">Title 17 — Zoning · Current through Ordinance 2026-19</div>
+      </div>
+      <nav>
+        <a href="portal.html" target="portal">ePermits</a>
+        <a href="parcels.html" target="parcels">Parcel Viewer</a>
+      </nav>
+    </header>
+    <main id="code"></main>
+    <script src="data.js"></script>
+    <script src="viewer.js"></script>
+    <script>
+      const c = KF.code;
+      const zones = Object.keys(c.districts);
+
+      document.getElementById("code").innerHTML = `
+        <section class="panel" id="s17-10-050">
+          <h2><span class="section-no">§17.10.050</span>Application contents</h2>
+          <p>Every building permit application shall include: ${c.requiredDocuments.map((d) => `<b>${d}</b>`).join(", ")}.
+          An application missing any of these is incomplete and shall be returned to the applicant.</p>
+        </section>
+
+        <section class="panel" id="s17-20-030">
+          <h2><span class="section-no">§17.20.030</span>Height and lot coverage</h2>
+          <p class="muted">Height in metres. Lot coverage = building footprint ÷ lot area. A proposal exactly at a limit complies.</p>
+          <table>
+            <thead><tr><th>District</th><th class="num">Max height</th><th class="num">Max lot coverage</th></tr></thead>
+            <tbody>${zones
+              .map((z) => {
+                const d = c.districts[z];
+                return `<tr id="district-${z}"><td><span class="badge zone">${z}</span> ${d.name}</td><td class="num">${d.maxHeight.toFixed(1)} m</td><td class="num">${d.maxCoverage}%</td></tr>`;
+              })
+              .join("")}</tbody>
+          </table>
+        </section>
+
+        <section class="panel">
+          <h2><span class="section-no">§17.90.010</span>Correction notices</h2>
+          <p>Where an application is incomplete or does not comply with this Title, the Permit Desk shall write to the
+          applicant listing each item to correct. The applicant has 30 days to resubmit.</p>
+        </section>`;
+
+      const jump = () => location.hash && document.querySelector(location.hash)?.scrollIntoView();
+      jump();
+      window.addEventListener("hashchange", jump);
+    </script>
+  </body>
+</html>
