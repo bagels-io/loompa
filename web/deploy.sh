@@ -1,19 +1,24 @@
 #!/usr/bin/env bash
-# Deploy on bagels-prod. deploy.bagels.io runs this in the site folder after
+# Deploy on bagels-prod. deploy.bagels.io runs this in the site folder (the repo root) after
 # `git reset --hard origin/<branch>` (bagels-io/infra: sites/<domain>.yml, `deploy: deploy.sh`).
-# It builds, tests, migrates on first request, and (re)starts the PM2 process in ecosystem.config.cjs.
+# The app lives in web/. It builds, tests, migrates on first request, and (re)starts the PM2
+# process in web/ecosystem.config.cjs.
 set -euo pipefail
-cd "$(dirname "$0")"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT/web"
 
 NAME=loompa
-PORT="${PORT:-3292}"   # keep in step with ecosystem.config.cjs and the infra site file
+PORT="${PORT:-3292}"   # keep in step with web/ecosystem.config.cjs and the infra site file
+
+# The site folder's .env (production settings) is kept at the repo root; Next reads web/.env.
+if [ -f "$ROOT/.env" ]; then ln -sf "$ROOT/.env" .env; fi
 
 npm ci --no-audit --no-fund
 npm test
 npm run build
 # Turbopack's build cache only speeds up the next build; don't keep it on the server.
 rm -rf .next/cache
-mkdir -p data   # the SQLite database (gitignored, kept across deploys)
+mkdir -p "$ROOT/data"   # the SQLite database (gitignored, kept across deploys; DATA_DIR in ecosystem)
 
 PORT="$PORT" pm2 startOrReload ecosystem.config.cjs --update-env
 pm2 save
