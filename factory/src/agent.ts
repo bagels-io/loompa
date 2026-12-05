@@ -5,6 +5,7 @@
 //   "claude-opus-5-5"            Claude Code (the default when no tool is named)
 //   "claude:claude-sonnet-5-5"   Claude Code, named explicitly
 //   "agy:gemini-4-neon-high"     Antigravity CLI
+//   "codex:gpt-5.4"              OpenAI Codex CLI (OPENAI_API_KEY)
 // A new tool needs one entry in RUNNERS below: how to start it, and how to read its event stream.
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -141,7 +142,66 @@ const RUNNERS: Record<string, Runner> = {
       };
     },
   },
+
+  // OpenAI Codex CLI, headless (`codex exec --json`). Signs in with OPENAI_API_KEY. It has no per-command allow list:
+  // with its sandbox on, an agent with no file-changing tools gets a read-only sandbox and one that edits or runs
+  // commands may write only in its folder (network on, for its local server and the browser tool). With the sandbox
+  // off it can run anything, so keep the testers and the reviewer on another tool there; the builder's commands still
+  // go through the factory's access audit either way.
+  codex: {
+    command: "codex",
+    reportsCost: false,
+    args(o, model) {
+      const args = ["exec", "--json", "--skip-git-repo-check", "--ignore-user-config", "--ignore-rules", "-m", model, "-C", fs.realpathSync(o.cwd)];
+      const effort = /^(.+)@(none|minimal|low|medium|high|xhigh)$/.exec(model);
+      if (effort) args.splice(args.indexOf(model), 1, effort[1], "-c", `model_reasoning_effort="${effort[2]}"`);
+      if (codexSandbox()) {
+        const writes = (o.allowed ?? []).some((a) => a === "Edit" || a === "Write" || a.startsWith("Bash"));
+        args.push("-c", 'approval_policy="never"', "-s", writes ? "workspace-write" : "read-only");
+        if (writes) args.push("-c", "sandbox_workspace_write.network_access=true");
+      } else {
+        args.push("--dangerously-bypass-approvals-and-sandbox");
+        if (!warnedCodex && (o.role === "tester" || o.role === "reviewer")) {
+          warnedCodex = true;
+          log(`  … warning: codex runs the ${o.role} without a sandbox here, so it is not kept from the app's source`);
+        }
+      }
+      if (o.resume) args.push("resume", o.resume);
+      args.push("-");
+      return { args, stdin: o.prompt };
+    },
+    parse(events, stderr) {
+      const done = events.find((e) => e.type === "turn.completed");
+      const failed = events.find((e) => e.type === "turn.failed" || e.type === "error");
+      const items = events.filter((e) => e.type === "item.completed").map((e) => e.item ?? {});
+      const calls: Call[] = [];
+      for (const it of items) {
+        if (it.type === "command_execution") calls.push({ tool: "Bash", input: JSON.stringify({ command: it.command }) });
+        else if (it.type === "file_change") calls.push({ tool: "Edit", input: JSON.stringify({ changes: it.changes }) });
+      }
+      const text = [...items].reverse().find((it) => it.type === "agent_message")?.text ?? "";
+      const u = done?.usage ?? {};
+      return {
+        ok: !!done && !failed,
+        text,
+        sessionId: events.find((e) => e.type === "thread.started")?.thread_id ?? "",
+        costUsd: 0,
+        tokens: (u.input_tokens ?? 0) + (u.output_tokens ?? 0),
+        durationMs: 0, // filled in by once()
+        turns: items.filter((it) => it.type === "command_execution" || it.type === "file_change").length,
+        calls,
+        denials: [],
+        error: done && !failed ? undefined : String(failed?.error?.message ?? failed?.message ?? (stderr.trim().slice(-500) || "no result")),
+      };
+    },
+  },
 };
+
+// Codex's own sandbox (Seatbelt on macOS, bubblewrap on Linux). Ubuntu's default AppArmor rules stop it on Linux, and a
+// sandboxed shell that cannot start fails quietly (the agent reports success without having written anything), so it
+// is on only on macOS unless SOFTFAC_CODEX_SANDBOX says otherwise.
+const codexSandbox = () => (process.env.SOFTFAC_CODEX_SANDBOX ?? (process.platform === "darwin" ? "on" : "off")) === "on";
+let warnedCodex = false;
 
 function once(o: AgentOpts): Promise<AgentResult> {
   return new Promise((resolve) => {
@@ -153,9 +213,11 @@ function once(o: AgentOpts): Promise<AgentResult> {
     const transcript = path.join(o.transcripts, `${o.label}.jsonl`);
     const out = fs.createWriteStream(transcript);
     const { args, stdin } = runner.args(o, model, minutes);
+    const started = Date.now();
+    const keys = name === "codex" && !process.env.CODEX_API_KEY && process.env.OPENAI_API_KEY ? { CODEX_API_KEY: process.env.OPENAI_API_KEY } : {};
     const child = spawn(runner.command, args, {
       cwd: o.cwd,
-      env: { ...process.env, SOFTFAC_ROOT: ROOT, PATH: `${path.join(ROOT, "bin")}:${process.env.PATH}`, ...o.env },
+      env: { ...process.env, ...keys, SOFTFAC_ROOT: ROOT, PATH: `${path.join(ROOT, "bin")}:${process.env.PATH}`, ...o.env },
       stdio: ["pipe", "pipe", "pipe"],
     });
     let buf = "";
@@ -187,6 +249,7 @@ function once(o: AgentOpts): Promise<AgentResult> {
       take(buf);
       out.end();
       const p = runner.parse(events, err);
+      if (!p.durationMs) p.durationMs = Date.now() - started;
       ledger.push({ role: o.role, label: o.label, runner: name, model, costUsd: p.costUsd, costKnown: runner.reportsCost, tokens: p.tokens, durationMs: p.durationMs, turns: p.turns });
       resolve({ ...p, transcript, runner: name, model });
     });
