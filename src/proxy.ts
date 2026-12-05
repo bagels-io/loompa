@@ -5,11 +5,17 @@ import { NextResponse, type NextRequest } from "next/server";
 import { env } from "@/server/env";
 import { checkGate, gateLoginUrl } from "@/server/gate";
 
+const DEVICE_ROUTES = new Set(["/api/captures", "/api/device"]);
+
 export async function proxy(req: NextRequest) {
   const headers = new Headers(req.headers);
   // Never trust these from the outside: only the gate sets them.
   for (const h of ["x-auth-user", "x-auth-name"]) headers.delete(h);
   if (env().GATE !== "sso") return NextResponse.next({ request: { headers } });
+  // The Mac app has no SSO cookie: it sends a device token, which these routes check themselves.
+  if (DEVICE_ROUTES.has(req.nextUrl.pathname) && /^Bearer\s/i.test(req.headers.get("authorization") ?? "")) {
+    return NextResponse.next({ request: { headers } });
+  }
 
   const pathAndQuery = req.nextUrl.pathname + req.nextUrl.search;
   const publicUrl = new URL(pathAndQuery, env().APP_URL ?? req.nextUrl.origin).toString();

@@ -1,11 +1,14 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { ConnectMac, DisconnectMac } from "@/components/connect-mac";
 import { NoteForm } from "@/components/note-form";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { site } from "@/lib/site";
+import { listDevices } from "@/server/devices";
+import { env } from "@/server/env";
 import { listNotes } from "@/server/notes";
 import { currentUser } from "@/server/user";
 
@@ -23,6 +26,20 @@ export default function Home() {
       </header>
       <Card>
         <CardHeader>
+          <CardTitle>Your Macs</CardTitle>
+          <CardDescription>
+            The Loompa Mac app takes a screenshot every few minutes while you work and sends it here.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4">
+          <Suspense fallback={<Skeleton className="h-16" />}>
+            <Devices />
+          </Suspense>
+          <ConnectMac />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
           <CardTitle>Notes</CardTitle>
           <CardDescription>
             An example feature, kept in SQLite. Delete it (and <code>migrations/0001_init.sql</code>&apos;s table) when
@@ -37,6 +54,31 @@ export default function Home() {
         </CardContent>
       </Card>
     </main>
+  );
+}
+
+const when = (ms: number) => new Date(ms).toISOString().slice(0, 16).replace("T", " ") + " UTC";
+
+async function Devices() {
+  await connection();
+  const email = (await currentUser())?.email ?? (env().GATE === "none" ? "local" : null);
+  const devices = email ? listDevices(email) : [];
+  if (!devices.length) return <p className="text-sm text-muted-foreground">No Mac connected yet.</p>;
+  return (
+    <ul className="grid gap-2" aria-label="Macs">
+      {devices.map((d) => (
+        <li key={d.id} className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm">
+          <div className="min-w-0">
+            <p className="font-medium">{d.name || "Mac"}</p>
+            <p className="text-xs text-muted-foreground">
+              {d.captures} screenshot{d.captures === 1 ? "" : "s"}
+              {d.last_capture ? ` · last ${when(d.last_capture)}` : ""}
+            </p>
+          </div>
+          <DisconnectMac id={d.id} />
+        </li>
+      ))}
+    </ul>
   );
 }
 
