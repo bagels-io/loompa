@@ -58,7 +58,7 @@ This is the kind of work behind YC's [AI for City Hall](https://www.ycombinator.
 | ✅ **Activity timeline** | The web app shows every screenshot, with the time and an AI description of the work being done. Delete one or many. Live at [loompa.bagels.io](https://loompa.bagels.io). |
 | ✅ **AI screen reading** | Each screenshot is described for about a third of a cent. |
 | 🚧 **Ideas** | Graded idea cards with a product spec for each. Built and tested; not live yet. |
-| 🚧 **Factory and app library** | Building, testing and publishing the approved apps. In progress. |
+| 🚧 **Factory and app library** | The factory is [softFac](https://github.com/HrxSrv/softFac). It takes an approved spec through six stages (intake, triage, planning, building, review, done), which the Ideas tab shows live, and hands back a tested app that appears on the Apps tab, where it can also save its own data. Tested end to end on a laptop; not live yet, and Approve is not connected to it until the Ideas work lands. See [docs/factory.md](docs/factory.md). |
 
 ## Under the hood
 
@@ -66,6 +66,7 @@ loompa is two apps that talk to each other: a native Mac app and a web app.
 
 - **Mac app:** written in Swift. It captures every display, notes the front app and window title, skips the lock screen and idle time, and queues uploads when offline.
 - **Web app:** receives the screenshots and keeps each person's data private to them. AI reads every screenshot and returns structured descriptions, and a second AI step turns patterns across many screenshots into graded ideas and specs.
+- **Factory:** a separate program ([softFac](https://github.com/HrxSrv/softFac)) that runs wherever a coding agent is signed in. It asks loompa for the next approved spec, writes the checks before any code, builds the app, has testers who cannot see the code run every check in a browser, has a second agent review the code, and publishes only if nothing fails. It hands back one HTML file and a page showing every check with its screenshot.
 - **Safety:**
   - Text on screen is treated as data, never as instructions, so a screenshot can't steer the AI.
   - Sensitive screens (passwords, card numbers, private messages, health records) are flagged with a reason, blurred in the timeline, and kept out of idea-finding.
@@ -74,7 +75,7 @@ loompa is two apps that talk to each other: a native Mac app and a web app.
 
 ## Privacy
 
-Screenshots are taken only after you allow them, and you can pause or disconnect at any time. You can delete any screenshot, or many at once. In this prototype everyone on the team link shares one timeline; per-person sign-in is built in but switched off for the demo. The apps loompa builds are meant to run in a sandbox, without access to your files or accounts. This is a hackathon prototype, not a finished security product.
+Screenshots are taken only after you allow them, and you can pause or disconnect at any time. You can delete any screenshot, or many at once. In this prototype everyone on the team link shares one timeline; per-person sign-in is built in but switched off for the demo. The apps loompa builds are shown in a frame inside loompa and have no access to your files. In this prototype that frame is not sandboxed, so that an app can save its own data in loompa; the factory's sandboxed mode is switched off for the demo. This is a hackathon prototype, not a finished security product.
 
 ## The team
 
