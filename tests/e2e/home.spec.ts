@@ -8,7 +8,7 @@ test("the health check answers", async ({ request }) => {
 });
 
 test("add a note, and an empty one is refused", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/app");
   const text = `note ${Date.now()}`;
   await page.getByLabel("New note").fill(text);
   await page.getByRole("button", { name: "Add note" }).click();
@@ -20,7 +20,7 @@ test("add a note, and an empty one is refused", async ({ page }) => {
 });
 
 test("no sideways scrolling", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/app");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
