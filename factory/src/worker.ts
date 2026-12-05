@@ -68,13 +68,19 @@ export async function runWorker(opt: { url: string; token?: string; once?: boole
     }
 
     // Intake: the approved idea becomes a work item. Its PRD is kept word for word.
-    const id = `loompa-${String(job.id).replace(/[^A-Za-z0-9-]/g, "-")}`;
+    // The run's folder is this build, on this host, taken now, and nothing else. Every host numbers its builds
+    // from 1, and a folder may already hold runs from another host or an earlier try: a name made of the build's
+    // number alone would find one of those, see it finished, and hand back somebody else's app.
+    const host = new URL(base).host.replace(/[^A-Za-z0-9]+/g, "-");
+    const stamp = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14);
+    let id = `${host}-${String(job.id).replace(/[^A-Za-z0-9-]/g, "-")}-${stamp}`;
+    while (exists(runPaths(id).dir)) id += "x";
     const run = runPaths(id);
     const jobPath = `/api/factory/jobs/${encodeURIComponent(String(job.id))}`;
     log(`\nIntake  Work item ${id}: ${job.name}`);
-    if (!exists(run.seed)) {
+    {
       write(run.seed, `# ${job.name}\n\n${job.blurb ?? ""}\n\n${job.prd}`.trim() + "\n");
-      saveState(run, { ...loadState(run), stack: "vite", widget: true, stage: "intake", intake: { from: "loompa", at: new Date().toISOString(), name: job.name, description: job.blurb ?? "", source: `loompa job ${job.id}` } });
+      saveState(run, { ...loadState(run), stack: "vite", widget: true, stage: "intake", intake: { from: "loompa", at: new Date().toISOString(), name: job.name, description: job.blurb ?? "", source: `${new URL(base).host} build ${job.id}` } });
       // Screenshots the idea came from, for the record. (Agents do not read them yet: the PRD is the spec.)
       for (const e of job.evidence ?? []) {
         try {

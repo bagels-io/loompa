@@ -253,6 +253,21 @@ export function finishBuild(id: number, input: unknown): boolean {
   return r.changes > 0;
 }
 
+/**
+ * Puts a build back in the queue without its result, to be built again from its PRD: after a failure,
+ * after a wrong result, or when the worker that had it died and left it "building".
+ */
+export function requeueBuild(id: number): boolean {
+  const r = run(
+    `UPDATE builds SET status = 'queued', stage = '', stages = '[]', checks = 'null', agents = '[]', live = '{}', reason = '',
+       manifest = '', widget_html = '', evidence_html = '', art_svg = '', updated_at = ?
+      WHERE id = ? AND status != 'queued'`,
+    Date.now(),
+    id,
+  );
+  return r.changes > 0;
+}
+
 /** The evidence page, sent on its own because it is large (every check's screenshot is in it). */
 export function saveEvidence(id: number, html: string): boolean {
   return run("UPDATE builds SET evidence_html = ?, updated_at = ? WHERE id = ?", html, Date.now(), id).changes > 0;

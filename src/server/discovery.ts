@@ -298,6 +298,21 @@ const texts = (a: string[], max: number, each = 300) =>
     .filter(Boolean)
     .slice(0, max);
 
+/** Reads screenshots' image files for a model, skipping any that are missing or outside the captures folder. */
+export function loadImages(shots: { id: number; mime: string; file: string }[]): DiscoveryInput["images"] {
+  const root = capturesDir();
+  return shots.flatMap((s) => {
+    if (!READABLE.has(s.mime)) return [];
+    const file = path.resolve(/*turbopackIgnore: true*/ root, s.file);
+    if (!file.startsWith(root + path.sep)) return [];
+    try {
+      return [{ id: s.id, mime: s.mime, data: readFileSync(file) }];
+    } catch {
+      return [];
+    }
+  });
+}
+
 /** Monthly hours saved: minutes saved each time × times a week × 4.33 ÷ 60, to one decimal. */
 export const hoursPerMonth = (minutesSaved: number, timesPerWeek: number) =>
   round1((minutesSaved * timesPerWeek * WEEKS_PER_MONTH) / 60);
@@ -314,20 +329,10 @@ export async function runDiscovery(runId: number, discover: Discoverer = discove
       finish(runId, { status: "done", error: `No described screenshots from the last ${WINDOW_DAYS} days to look at` });
       return;
     }
-    const root = capturesDir();
-    const images = r.with_images
-      ? pickImages(sessions).flatMap((s) => {
-          const file = path.resolve(/*turbopackIgnore: true*/ root, s.file);
-          if (!file.startsWith(root + path.sep)) return [];
-          try {
-            return [{ id: s.id, mime: s.mime, data: readFileSync(file) }];
-          } catch {
-            return [];
-          }
-        })
-      : [];
+    const images = r.with_images ? loadImages(pickImages(sessions)) : [];
     const decided = all<{ name: string; blurb: string; status: string }>(
-      "SELECT name, blurb, status FROM ideas WHERE user_email = ? AND status IN ('approved', 'dismissed') ORDER BY id DESC LIMIT 30",
+      `SELECT name, blurb, CASE WHEN status = 'new' THEN 'being finalized' ELSE status END AS status FROM ideas
+        WHERE user_email = ? AND (status IN ('approved', 'dismissed') OR spec_status != '') ORDER BY id DESC LIMIT 30`,
       email,
     );
     const prompt = [
@@ -378,8 +383,8 @@ function save(email: string, runId: number, found: Found, shots: Shot[]) {
 
   db().exec("BEGIN");
   try {
-    // Re-running replaces the ideas nobody has decided on yet.
-    run("DELETE FROM ideas WHERE user_email = ? AND status = 'new'", email);
+    // Re-running replaces the ideas nobody has decided on yet (and hasn't started to finalize).
+    run("DELETE FROM ideas WHERE user_email = ? AND status = 'new' AND spec_status = ''", email);
 
     for (const p of found.patterns) {
       const occurrences = p.occurrences
@@ -485,7 +490,10 @@ export type Idea = {
   status: "new" | "approved" | "dismissed";
   build_id: number | null;
   created_at: number;
+  /** Where Finalize is: see migrations/0007_specs.sql. */
+  spec_status: SpecStatus;
 };
+export type SpecStatus = "" | "drafting" | "asking" | "writing" | "ready" | "failed";
 
 type PatternRow = Omit<Pattern, "steps" | "apps" | "occurrences"> & {
   steps: string;
@@ -528,6 +536,7 @@ function toIdea(r: IdeaRow): Idea {
     status: r.status,
     build_id: r.build_id,
     created_at: r.created_at,
+    spec_status: r.spec_status,
   };
 }
 
@@ -630,6 +639,8 @@ export function resetDiscovery(email: string, now = Date.now()) {
     throw new IdeaError("Wait for the current look to finish");
   db().exec("BEGIN");
   try {
+    run("DELETE FROM spec_sources WHERE user_email = ?", email);
+    run("DELETE FROM spec_questions WHERE user_email = ?", email);
     run("DELETE FROM ideas WHERE user_email = ?", email);
     run("DELETE FROM patterns WHERE user_email = ?", email);
     run("DELETE FROM discovery_runs WHERE user_email = ?", email);
