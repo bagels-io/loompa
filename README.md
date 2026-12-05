@@ -24,6 +24,8 @@ You never write a prompt or have an idea first. Over time you build up a set of 
 
 ## For developers
 
+The full product brief (concept, flow, data contracts, privacy rules, scope, demo plan) is in [docs/product-brief.md](docs/product-brief.md). Read it before you start.
+
 ### Run it
 
 ```sh
