@@ -1,12 +1,12 @@
 import { connection } from "next/server";
 import { z } from "zod";
-import { approveIdea, dismissIdea, IdeaError, restoreIdea } from "@/server/discovery";
+import { dismissIdea, IdeaError, restoreIdea } from "@/server/discovery";
 import { ownerEmail } from "@/server/user";
 
-const Body = z.object({ action: z.enum(["approve", "dismiss", "restore"]) });
+const Body = z.object({ action: z.enum(["dismiss", "restore"]) });
 
-// Decide on an idea: { "action": "approve" } queues it for the factory; "dismiss" hides it; "restore"
-// brings a dismissed one back.
+// Decide on an idea: { "action": "dismiss" } hides it; "restore" brings a dismissed one back.
+// Finalizing it (questions, then the spec, then Build) is /api/ideas/<id>/spec.
 export async function POST(req: Request, ctx: RouteContext<"/api/ideas/[id]">) {
   await connection();
   const email = await ownerEmail();
@@ -14,9 +14,9 @@ export async function POST(req: Request, ctx: RouteContext<"/api/ideas/[id]">) {
   const id = Number((await ctx.params).id);
   const body = Body.safeParse(await req.json().catch(() => null));
   if (!Number.isInteger(id) || !body.success)
-    return Response.json({ error: 'Send { action: "approve" | "dismiss" | "restore" }' }, { status: 400 });
+    return Response.json({ error: 'Send { action: "dismiss" | "restore" }' }, { status: 400 });
   try {
-    const act = { approve: approveIdea, dismiss: dismissIdea, restore: restoreIdea }[body.data.action];
+    const act = { dismiss: dismissIdea, restore: restoreIdea }[body.data.action];
     const idea = act(email, id);
     return Response.json({ idea });
   } catch (err) {

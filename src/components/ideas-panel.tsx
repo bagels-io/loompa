@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Check, Clock, Loader2, RotateCcw, Sparkles, Undo2, X } from "lucide-react";
+import { Check, Clock, FileCheck, Loader2, RotateCcw, Sparkles, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -18,7 +18,9 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { GRADES, Grade, type GradeKind } from "@/components/grade-icons";
 import { confidenceGrade, effortGrade, impactGrade, isQuickWin, rank } from "@/lib/grades";
+import { FinalizeDialog } from "@/components/finalize-dialog";
 import type { DiscoveryState, Idea } from "@/server/discovery";
+import type { SpecState } from "@/server/spec";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const ago = (ms: number) => {
@@ -82,7 +84,7 @@ export function IdeasPanel({ initial }: { initial: DiscoveryState }) {
     }
   }
 
-  async function decide(idea: Idea, action: "approve" | "dismiss" | "restore") {
+  async function decide(idea: Idea, action: "dismiss" | "restore") {
     setError("");
     setPending(idea.id);
     try {
@@ -108,7 +110,6 @@ export function IdeasPanel({ initial }: { initial: DiscoveryState }) {
           dismissed,
         };
       });
-      if (action === "approve") window.dispatchEvent(new Event("loompa:builds-changed"));
       if (action === "dismiss")
         toast(`Dismissed ${updated.name}`, {
           action: { label: "Undo", onClick: () => void decide(updated, "restore") },
@@ -201,7 +202,22 @@ export function IdeasPanel({ initial }: { initial: DiscoveryState }) {
           <GradeKey />
           <ul className="grid gap-4 lg:grid-cols-2" aria-label="Ideas">
             {rank(state.ideas).map((idea) => (
-              <IdeaCard key={idea.id} idea={idea} busy={pending === idea.id} onDecide={(a) => decide(idea, a)} />
+              <IdeaCard
+                key={idea.id}
+                idea={idea}
+                busy={pending === idea.id}
+                onDecide={(a) => decide(idea, a)}
+                onSpec={(spec) =>
+                  setState((s) => ({
+                    ...s,
+                    ideas: s.ideas.map((i) =>
+                      i.id === spec.idea_id
+                        ? { ...i, spec_status: spec.status, status: spec.idea_status, build_id: spec.build_id }
+                        : i,
+                    ),
+                  }))
+                }
+              />
             ))}
           </ul>
         </>
@@ -269,11 +285,14 @@ function IdeaCard({
   idea,
   busy,
   onDecide,
+  onSpec,
 }: {
   idea: Idea;
   busy: boolean;
-  onDecide: (action: "approve" | "dismiss") => void;
+  onDecide: (action: "dismiss") => void;
+  onSpec: (spec: SpecState) => void;
 }) {
+  const [finalizing, setFinalizing] = useState(false);
   const p = idea.pattern;
   const each = p && p.times_seen ? Math.round((p.minutes_observed / p.times_seen) * 10) / 10 : 0;
   const impact = impactGrade(idea.hours_per_month);
@@ -372,21 +391,31 @@ function IdeaCard({
       )}
 
       {idea.status === "approved" ? (
-        <p className="flex items-center gap-1.5 text-sm font-medium text-emerald-700 dark:text-emerald-400">
-          <Check className="size-4" aria-hidden /> Approved: the factory has it (see Factory below)
+        <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-emerald-700 dark:text-emerald-400">
+          <Check className="size-4" aria-hidden /> The factory has it.
+          <a href="#factory" className="underline underline-offset-4">
+            See it in the Factory
+          </a>
         </p>
       ) : (
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={() => onDecide("approve")} disabled={busy}>
-            {busy ? <Loader2 className="animate-spin" aria-hidden /> : <Check aria-hidden />}
-            Finalize
+        <div className="flex flex-wrap items-center gap-2">
+          <Button onClick={() => setFinalizing(true)} disabled={busy}>
+            {idea.spec_status === "ready" ? <FileCheck aria-hidden /> : <Check aria-hidden />}
+            {idea.spec_status === "" ? "Finalize" : idea.spec_status === "ready" ? "Review the spec" : "Continue finalizing"}
           </Button>
           <Button variant="outline" onClick={() => onDecide("dismiss")} disabled={busy}>
             <X aria-hidden />
             Dismiss
           </Button>
+          {(idea.spec_status === "drafting" || idea.spec_status === "writing") && (
+            <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+              <Loader2 className="size-4 animate-spin" aria-hidden />
+              {idea.spec_status === "drafting" ? "Writing questions" : "Writing the spec"}
+            </span>
+          )}
         </div>
       )}
+      <FinalizeDialog idea={idea} open={finalizing} onOpenChange={setFinalizing} onChanged={onSpec} />
     </li>
   );
 }
