@@ -17,6 +17,9 @@
   --color-plum: var(--plum);
   --color-gold: var(--gold);
   --color-lavender: var(--lavender);
+  --color-mint: var(--mint);
+  --color-candy: var(--candy);
+  --color-chocolate: var(--chocolate);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -60,6 +63,10 @@
   --plum: #261433; /* Midnight Plum: dark surfaces (the menu bar) */
   --gold: #e9bc62; /* Golden Ticket: special actions */
   --lavender: #e9ddf5; /* Soft Lavender: subtle highlights */
+  /* From the mood board, for status only: */
+  --mint: #1f9d55; /* Mint Candy, deepened so text on cream passes contrast: passing */
+  --candy: #c2367f; /* Candy Pink, deepened likewise: needs you */
+  --chocolate: #4e2c1e; /* Chocolate: the factory's checks before they're wrapped */
 
   --background: #faf7ef; /* Vanilla Cream */
   --foreground: #302326; /* Dark Chocolate */
@@ -152,5 +159,155 @@
   /* Page titles in the playful serif; everything else stays in the clean sans. */
   h1 {
     @apply font-heading;
+  }
+}
+
+/* ── Wonka touches: the golden ticket, the conveyor, the grades, the swirl. All still with reduced motion. ── */
+
+/* A new app's tile arrives wrapped in gold foil, which peels away once (app-library.tsx). */
+.foil-wrap {
+  background:
+    url(/landing/foil.webp) center / cover,
+    #d4af37;
+  box-shadow: inset 0 0 0 1px rgb(255 240 200 / 0.5);
+}
+.foil-wrap.peel {
+  animation: foil-peel 0.9s cubic-bezier(0.6, 0, 0.3, 1) var(--peel-delay, 0.4s) forwards;
+}
+@keyframes foil-peel {
+  0% {
+    clip-path: inset(0 0 0 0);
+  }
+  35% {
+    clip-path: inset(0 0 0 0);
+    transform: rotate(-1.5deg) scale(1.02);
+  }
+  100% {
+    clip-path: inset(100% 0 0 0);
+    transform: translateY(16px) rotate(2deg);
+    opacity: 0;
+  }
+}
+.ticket-shine {
+  background: linear-gradient(110deg, transparent 35%, rgb(255 250 225 / 0.9) 50%, transparent 65%) no-repeat;
+  background-size: 250% 100%;
+  animation: ticket-shine 2.4s ease-in-out 0.2s infinite;
+}
+@keyframes ticket-shine {
+  0%,
+  40% {
+    background-position: 150% 0;
+  }
+  100% {
+    background-position: -50% 0;
+  }
+}
+
+/* The factory's checks as chocolates on a conveyor belt (factory-panel.tsx). */
+.belt {
+  background:
+    repeating-linear-gradient(90deg, rgb(78 44 30 / 0.14) 0 2px, transparent 2px 14px) 0 100% / 100% 4px no-repeat,
+    linear-gradient(rgb(78 44 30 / 0.06), rgb(78 44 30 / 0.06));
+}
+.belt.moving {
+  animation: belt 1.2s linear infinite;
+}
+@keyframes belt {
+  to {
+    background-position:
+      14px 100%,
+      0 0;
+  }
+}
+.choc {
+  background: linear-gradient(145deg, #6b3d29, var(--chocolate) 60%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18);
+}
+.choc.waiting {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgb(78 44 30 / 0.3);
+}
+.choc.wrapped {
+  background: linear-gradient(135deg, #f6dd8c, #d4af37 45%, #b8892a 70%, #f0d27a);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.6),
+    0 0 0 1px rgb(184 137 42 / 0.4);
+  animation: wrap-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.choc.bad-egg {
+  border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%;
+  background: radial-gradient(circle at 35% 30%, #f3eee4, #b9b1a2 70%);
+  box-shadow: inset 0 0 0 1px var(--candy);
+}
+.choc.testing {
+  animation: bob 0.9s ease-in-out infinite;
+}
+@keyframes wrap-pop {
+  from {
+    transform: scale(0.5) rotate(-12deg);
+  }
+}
+@keyframes bob {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+.loompa-walk {
+  animation: waddle 0.7s ease-in-out infinite;
+}
+@keyframes waddle {
+  25% {
+    transform: rotate(-8deg) translateY(-1px);
+  }
+  75% {
+    transform: rotate(8deg) translateY(-1px);
+  }
+}
+
+/* Grade icons pop in one by one (grade-icons.tsx); the delay comes from --i. */
+.grade-pop {
+  animation: grade-pop 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 150ms);
+}
+@keyframes grade-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3) translateY(4px);
+  }
+}
+
+/* Loading: a slow purple-and-chocolate swirl instead of a grey pulse (ui/skeleton.tsx). */
+.swirl {
+  background: linear-gradient(
+    110deg,
+    var(--muted) 30%,
+    rgb(101 44 144 / 0.12) 45%,
+    rgb(78 44 30 / 0.1) 55%,
+    var(--muted) 70%
+  );
+  background-size: 300% 100%;
+  animation: swirl 2.2s ease-in-out infinite;
+}
+@keyframes swirl {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .foil-wrap.peel {
+    animation-duration: 0.01s;
+  }
+  .ticket-shine,
+  .belt.moving,
+  .choc.wrapped,
+  .choc.testing,
+  .loompa-walk,
+  .grade-pop,
+  .swirl {
+    animation: none;
   }
 }

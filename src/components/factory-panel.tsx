@@ -17,16 +17,18 @@ const STAGES: [string, string][] = [
   ["Done", "The app appears in Apps, or this panel says plainly why not"],
 ];
 
+// Every check is a chocolate on the conveyor: wrapped in gold foil when it passes, a bad egg when it
+// fails, bobbing while a tester has it, an empty mould while it waits. Styles in globals.css.
 const VERDICT: Record<string, { label: string; cell: string }> = {
-  pass: { label: "passed", cell: "bg-success" },
-  fail: { label: "failed", cell: "bg-destructive" },
-  invalid: { label: "could not be judged", cell: "bg-warning" },
-  testing: { label: "being tested", cell: "animate-pulse bg-primary" },
-  retesting: { label: "being tested again", cell: "animate-pulse bg-primary" },
-  waiting: { label: "waiting", cell: "bg-border" },
+  pass: { label: "passed", cell: "choc wrapped" },
+  fail: { label: "failed", cell: "choc bad-egg" },
+  invalid: { label: "could not be judged", cell: "choc bg-warning" },
+  testing: { label: "being tested", cell: "choc testing" },
+  retesting: { label: "being tested again", cell: "choc testing" },
+  waiting: { label: "waiting", cell: "choc waiting" },
 };
 const TONE: Record<string, string> = {
-  green: "bg-success",
+  green: "bg-mint",
   red: "bg-destructive",
   amber: "bg-warning",
   blue: "bg-primary",
@@ -106,9 +108,13 @@ export function FactoryPanel({ initial }: { initial: Build[] }) {
 
         <StageList stages={stages} />
 
-        {build.status === "failed" && (
-          <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{build.reason}</p>
-        )}
+        {build.status === "failed" &&
+          // Held at review waits on a person, so it's Candy Pink ("needs you"); anything else is an error.
+          (build.reason.startsWith("held") ? (
+            <p className="rounded-lg bg-candy/10 px-3 py-2 text-sm text-candy">{build.reason}</p>
+          ) : (
+            <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{build.reason}</p>
+          ))}
 
         {(cells.length > 0 || build.checks) && (
           <section className="grid gap-2 border-t pt-3" aria-label="Checks">
@@ -116,14 +122,17 @@ export function FactoryPanel({ initial }: { initial: Build[] }) {
               <h3 className="text-sm font-medium">Checks</h3>
               {build.checks && (
                 <p className="font-mono text-xs text-muted-foreground">
-                  {build.checks.passed}/{build.checks.total} passing
+                  <span className="text-mint">{build.checks.passed}</span>/{build.checks.total} passing
                   {build.checks.failed ? ` · ${build.checks.failed} failing` : ""}
                 </p>
               )}
             </div>
             {cells.length > 0 && (
               <>
-                <ul className="flex flex-wrap gap-1" aria-label="Every check, one square each">
+                <ul
+                  className={cn("belt flex flex-wrap gap-1 rounded-md px-1.5 pt-1.5 pb-2.5", building && "moving")}
+                  aria-label="Every check, one chocolate each"
+                >
                   {cells.map((c) => {
                     const v = VERDICT[c.verdict] ?? VERDICT.waiting;
                     return (
@@ -140,7 +149,8 @@ export function FactoryPanel({ initial }: { initial: Build[] }) {
                   })}
                 </ul>
                 <p className="text-xs text-muted-foreground">
-                  Written before any code. Each is run in a browser by a tester that can&apos;t see the code.
+                  Written before any code. Each is run in a browser by a tester that can&apos;t see the code: gold foil
+                  when it passes, a bad egg when it fails.
                 </p>
               </>
             )}
@@ -254,13 +264,16 @@ function StageList({ stages }: { stages: Stage[] }) {
             className={cn(
               "grid size-6 shrink-0 place-items-center rounded-full border font-mono text-xs",
               s.state === "done" && "border-primary bg-primary text-primary-foreground",
-              s.state === "running" && "animate-pulse border-gold bg-gold text-plum",
+              s.state === "running" && "border-gold bg-gold/30 text-plum",
               (s.state === "failed" || s.state === "stopped") && "border-destructive text-destructive",
               (s.state === "waiting" || s.state === "skipped") && "text-muted-foreground",
             )}
           >
             {s.state === "done" ? (
               <Check className="size-3.5" aria-hidden />
+            ) : s.state === "running" ? (
+              // eslint-disable-next-line @next/next/no-img-element -- a tiny fixed icon
+              <img src="/grades/loompa.webp" alt="" width={16} height={16} className="loompa-walk size-4" />
             ) : s.state === "failed" ? (
               <X className="size-3.5" aria-hidden />
             ) : (
