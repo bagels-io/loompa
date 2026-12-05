@@ -1,6 +1,7 @@
 import { Download, Play } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { LandingSounds } from "@/components/landing-sounds";
 import { PitchVideo as PitchVideoPlayer } from "@/components/pitch-video";
 import { GitHubIcon, Glow, SiteHeader } from "@/components/site-header";
 import { buttonVariants } from "@/components/ui/button";
@@ -11,6 +12,7 @@ export default function Landing() {
   return (
     <div className="relative flex min-h-dvh flex-col overflow-hidden">
       <Glow />
+      <LandingSounds />
       <SiteHeader>
         <Link href="/team" className={buttonVariants({ variant: "ghost", size: "sm" })}>
           Team
@@ -45,7 +47,7 @@ export default function Landing() {
             <p className="max-w-xl text-base font-medium text-balance sm:text-lg">
               User research that runs itself: evidence instead of anecdotes, and a spec ready to build.
             </p>
-            <a href={site.macDownload} className={buttonVariants({ size: "lg" })}>
+            <a href={site.macDownload} data-sound="chime" className={buttonVariants({ size: "lg" })}>
               <Download aria-hidden />
               Download for Mac
             </a>
@@ -88,7 +90,7 @@ function HowItWorks() {
       </h2>
       <ol className="grid gap-8 md:grid-cols-3 md:gap-6">
         {STEPS.map((s, i) => (
-          <li key={s.title} className="grid content-start gap-4">
+          <li key={s.title} data-sound-in-view="rustle" className="grid content-start gap-4">
             <div className="overflow-hidden rounded-2xl border bg-card shadow-lg">
               <Image src={s.image} alt={s.alt} width={960} height={720} className="aspect-[4/3] w-full object-cover" />
             </div>

@@ -33,6 +33,7 @@ export function PitchVideo({ src }: { src: string }) {
         <button
           type="button"
           onClick={start}
+          data-sound="sparkle"
           aria-label="Play the 90-second pitch"
           className="group absolute inset-0 grid place-items-center bg-plum bg-[radial-gradient(60%_60%_at_50%_45%,rgb(101_44_144/0.55),transparent_75%)] p-6 text-center focus-visible:outline-none"
         >
