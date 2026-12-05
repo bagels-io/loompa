@@ -4,6 +4,8 @@
 import crypto from "node:crypto";
 
 export const TEAM_COOKIE = "loompa_team";
+/** Set by the gate on a request from someone without the team link: they can look, not change. */
+export const VIEW_ONLY_HEADER = "x-loompa-view-only";
 export const TEAM_COOKIE_MAX_AGE = 60 * 60 * 24 * 90; // 90 days
 
 const sha256 = (s: string) => crypto.createHash("sha256").update(s).digest();
