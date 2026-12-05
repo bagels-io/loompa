@@ -8,12 +8,14 @@ import { site } from "@/lib/site";
 export const metadata: Metadata = { title: `Team · ${site.name}` };
 
 // The people who made loompa, in costume. Public, like the landing page.
-const TEAM = [
+type Member = { name: string; github: string; photo: string | null };
+
+const TEAM: Member[] = [
   { name: "Keith Mander", github: "kmander", photo: "/team/keith-mander.webp" },
   { name: "Ryan Kaminsky", github: "ryankaminsky", photo: "/team/ryan-kaminsky.webp" },
   { name: "Vishal Keshari", github: "kesharibhai84", photo: "/team/vishal-keshari.webp" },
   { name: "Harshit Srivastava", github: "HrxSrv", photo: "/team/harshit-srivastava.webp" },
-] as const;
+];
 
 const initials = (name: string) =>
   name
