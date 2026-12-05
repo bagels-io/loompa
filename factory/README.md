@@ -232,7 +232,7 @@ To have OpenAI build while Claude plans, tests and reviews (the builder then nev
 OPENAI_API_KEY=sk-... SOFTFAC_MODELS='{"building_build_and_fix":"codex:gpt-5.4"}' bin/factory worker --url https://loompa.bagels.io --token <FACTORY_TOKEN>
 ```
 
-Codex has no per-command allow list. On macOS its own sandbox is on: read-only for agents that change nothing, and writes only in its folder for the builder. On Linux that sandbox is usually blocked (Ubuntu's AppArmor rules), so it runs without one (`SOFTFAC_CODEX_SANDBOX=on` forces it). Either way the builder's commands go through the same access audit; keep the testers and the reviewer on Claude Code, which can confine them.
+Codex has no per-command allow list, and its own sandbox is off by default: on macOS it stops the testers' browser reaching the app (so no check gets a result and the gate holds the build), and on Linux Ubuntu's AppArmor rules usually block it. `SOFTFAC_CODEX_SANDBOX=on` turns it on. Either way the builder's commands go through the same access audit; keep the testers and the reviewer on Claude Code, which can confine them.
 
 Each tool gets the same limits: a tester may run only the browser tool and read only its own folder, and anything else is refused without asking. Antigravity reports tokens, not cost, so its agents show "not reported" in the report. Adding another tool is one entry in `RUNNERS` in `src/agent.ts`.
 
