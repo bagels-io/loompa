@@ -11,6 +11,7 @@ import { discoveryState, resetDiscovery, runDiscovery, startDiscovery, type Foun
 import {
   draftQuestions,
   htmlToText,
+  pageWords,
   specAction,
   specState,
   urlsIn,
@@ -108,8 +109,21 @@ const asked: Asked = {
   ],
 };
 
-const summary = { what: "Checks permits.", inputs: ["Parcel"], outputs: ["Decision"], rules: ["R-1: 40%"], wording: [], checks: ["300/120 → pass"], open_points: [] };
-const spec = (over: Partial<Written> = {}): Written => ({ follow_up: [], summary, prd: "## Problem\nThe final spec, long enough.", ...over });
+const summary = {
+  what: "Checks permits.",
+  inputs: ["Parcel"],
+  outputs: ["Decision"],
+  rules: ["R-1: 40%"],
+  wording: [],
+  checks: ["300/120 → pass"],
+  open_points: [],
+};
+const spec = (over: Partial<Written> = {}): Written => ({
+  follow_up: [],
+  summary,
+  prd: "## Problem\nThe final spec, long enough.",
+  ...over,
+});
 
 function model(writes: Written[]) {
   const ask = vi.fn<(input: ModelInput) => Promise<Asked>>(async () => asked);
@@ -175,7 +189,7 @@ describe("finalize: questions, then the spec", () => {
     expect(s.round).toBe(1);
     const input = m.ask.mock.calls[0][0];
     expect(input.text).toContain("Permit checker");
-    expect(input.text).toContain("window \"ePermits\"");
+    expect(input.text).toContain('window "ePermits"');
     expect(input.images).toHaveLength(2);
 
     expect(s.questions.map((q) => q.kind)).toEqual(["url", "document", "checklist", "text"]);
@@ -213,6 +227,22 @@ describe("finalize: questions, then the spec", () => {
     ]);
   });
 
+  it("falls back on the screenshots when a page can't be read, and may ask for it to be pasted", async () => {
+    const m = model([]);
+    const { questions: q } = await start(m);
+    await submit(m, [{ id: q[0].id, answer: "http://broken.test/portal.html#ePermits" }]);
+    const input = m.write.mock.calls[0][0];
+    expect(input.text).toContain(
+      "# Pages that couldn't be read\n- http://broken.test/portal.html#ePermits: The page answered 404",
+    );
+    expect(input.text).toContain("counts as given, not assumed");
+    expect(input.text).toContain("ask the person to paste that part of the page");
+    expect(input.images).toHaveLength(2); // every screenshot the idea has, up to the higher limit
+    // What names the page in a screenshot: its #fragment and its file name.
+    expect(pageWords("https://city.test/demo/parcels.html#KF-102-014")).toEqual(["kf-102-014", "parcels"]);
+    expect(pageWords("not an address")).toEqual([]);
+  });
+
   it("asks one round of follow-ups at most", async () => {
     const followUp = { ...asked.questions[0], prompt: "Which table applies to corner lots?" };
     const m = model([
@@ -222,7 +252,9 @@ describe("finalize: questions, then the spec", () => {
     await start(m);
     let s = await submit(m, []);
     expect(s).toMatchObject({ status: "asking", round: 2 });
-    expect(s.questions.filter((q) => q.round === 2).map((q) => q.prompt)).toEqual(["Which table applies to corner lots?"]);
+    expect(s.questions.filter((q) => q.round === 2).map((q) => q.prompt)).toEqual([
+      "Which table applies to corner lots?",
+    ]);
 
     s = await submit(m, []);
     expect(m.write.mock.calls[1][0].text).toContain("Follow-up questions are NOT allowed");
