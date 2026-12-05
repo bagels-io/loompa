@@ -109,6 +109,10 @@ a {
   background: #fdf1cf;
   color: #6d5208;
 }
+.badge.back {
+  background: #fde7cf;
+  color: #7a4205;
+}
 .badge.done {
   background: #dcefe0;
   color: #1d5c2c;
@@ -121,6 +125,10 @@ button {
   background: #1f3a5a;
   color: #fff;
   cursor: pointer;
+}
+button.secondary {
+  background: #fff;
+  color: #1f3a5a;
 }
 input[type="text"],
 textarea,

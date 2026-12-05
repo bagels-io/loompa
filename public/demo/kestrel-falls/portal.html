@@ -46,16 +46,21 @@
       // Which applications show: batch 1 (the recording) by default, batch 2 with ?week=2.
       const week = new URLSearchParams(location.search).get("week") === "2" ? 2 : 1;
       const apps = KF.applications.filter((a) => a.batch === week);
-      // Which applications were marked reviewed, kept in this browser only; where storage is
-      // blocked they last until reload.
-      let reviewed = {};
+      // The clerk's decision on each application ("accept" or "reject"), kept in this browser only;
+      // where storage is blocked it lasts until reload.
+      let decisions = {};
       try {
-        reviewed = JSON.parse(localStorage.getItem("kf-reviewed") || "{}");
+        decisions = JSON.parse(localStorage.getItem("kf-decisions") || "{}");
       } catch {}
+      const LABEL = { accept: "Accepted", reject: "Rejected: returned for corrections" };
       const esc = (s) =>
         String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
       const status = (id) =>
-        reviewed[id] ? '<span class="badge done">Reviewed</span>' : '<span class="badge">Awaiting review</span>';
+        decisions[id] === "accept"
+          ? '<span class="badge done">Accepted</span>'
+          : decisions[id] === "reject"
+            ? '<span class="badge back">Rejected</span>'
+            : '<span class="badge">Awaiting review</span>';
 
       function renderInbox(selected) {
         document.getElementById("inbox").innerHTML = apps
@@ -75,6 +80,7 @@
         document.title = `ePermits · ${a.id} · ${a.address}`;
         const row = (k, v) => `<dt>${k}</dt><dd>${v}</dd>`;
         document.getElementById("detail").innerHTML = `
+          <p style="margin:0 0 8px"><a href="#">← Back to intake queue</a></p>
           <h2>${a.id} — ${esc(a.address)}</h2>
           <dl class="fields">
             ${row("Applicant", esc(a.applicant))}
@@ -87,17 +93,29 @@
             ${row("Attached documents", a.documents.map((d) => `<span class="doc">${esc(d)}</span>`).join(""))}
           </dl>
           <p style="margin-top:20px">
-            <button id="mark">Mark as reviewed</button> <span id="saved" class="muted"></span>
+            <button id="accept">Accept</button>
+            <button id="reject" class="secondary">Reject</button>
+            <span id="saved" class="muted"></span>
           </p>`;
-        if (reviewed[a.id]) document.getElementById("saved").textContent = "Reviewed.";
-        document.getElementById("mark").onclick = () => {
-          reviewed[a.id] = true;
-          try {
-            localStorage.setItem("kf-reviewed", JSON.stringify(reviewed));
-          } catch {}
-          document.getElementById("saved").textContent = "Reviewed.";
-          renderInbox(a.id);
-        };
+        const saved = document.getElementById("saved");
+        if (decisions[a.id]) saved.textContent = `${LABEL[decisions[a.id]]}.`;
+        for (const d of ["accept", "reject"]) {
+          document.getElementById(d).onclick = () => {
+            decisions[a.id] = d;
+            try {
+              localStorage.setItem("kf-decisions", JSON.stringify(decisions));
+            } catch {}
+            saved.textContent = `${LABEL[d]}.`;
+            renderInbox(a.id);
+          };
+        }
+      }
+
+      function renderEmpty() {
+        document.title = "ePermits · Permit Desk · City of Kestrel Falls";
+        document.getElementById("detail").innerHTML = `
+          <h2>Select an application</h2>
+          <p class="muted">Choose an application from the intake queue to review it.</p>`;
       }
 
       function route() {
@@ -105,7 +123,9 @@
           apps.find((x) => x.id === location.hash.slice(1)) ||
           KF.applications.find((x) => x.id === location.hash.slice(1));
         renderInbox(a && a.id);
+        // Each application is its own #address, so the browser's Back button steps back through them.
         if (a) renderDetail(a);
+        else renderEmpty();
       }
       window.addEventListener("hashchange", route);
       route();
