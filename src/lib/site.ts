@@ -7,5 +7,5 @@ export const site = {
   macDownload: "https://github.com/bagels-io/loompa/releases/latest/download/Loompa.zip",
   // The pitch video on the landing page: a path or URL to an MP4 (e.g. "/pitch.mp4" in public/).
   // Empty shows a "coming soon" placeholder in its place.
-  pitchVideo: "",
+  pitchVideo: "/pitch.mp4",
 };

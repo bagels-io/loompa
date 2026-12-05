@@ -19,8 +19,8 @@ test("the landing page offers the Mac download", async ({ page }) => {
     /It builds the apps/,
   ]);
   await expect(how.getByRole("img")).toHaveCount(3);
-  // The pitch video's place, with a placeholder until the video is ready.
-  await expect(page.getByRole("region", { name: "The 90-second pitch" })).toContainText("Coming soon.");
+  // The pitch video.
+  await expect(page.getByRole("region", { name: "The 90-second pitch" }).locator("video")).toHaveAttribute("src", "/pitch.mp4");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });

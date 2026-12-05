@@ -23,3 +23,10 @@ next-env.d.ts
 .DS_Store
 *.pem
 npm-debug.log*
+
+# Pitch video: clips, renders, film photos and the song line stay local (internal use only)
+/pitch/clips/
+/pitch/out/
+/pitch/photos/
+/pitch/lyric.txt
+/pitch/audio/
