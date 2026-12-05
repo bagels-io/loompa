@@ -3,6 +3,8 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
+import { FactoryPanel } from "@/components/factory-panel";
+import { listBuilds } from "@/server/builds";
 import { repetitiveWork } from "@/server/captures";
 import { env } from "@/server/env";
 import { currentUser } from "@/server/user";
@@ -47,29 +49,9 @@ export default function Ideas() {
           <h2 id="factory" className="text-lg font-semibold tracking-tight">
             Factory
           </h2>
-          <div className="grid gap-3 rounded-2xl border bg-card/70 p-4 shadow-xs backdrop-blur">
-            <p className="text-sm text-muted-foreground">Nothing is being built. An approved idea goes through:</p>
-            <ol className="grid gap-2 text-sm">
-              {[
-                ["Check existing apps", "Use one you already have, if it fits"],
-                ["Write the spec", "What it does, and how we'll know it works"],
-                ["Assess risks", "Data it touches, what could go wrong"],
-                ["Build", "A small, self-contained app"],
-                ["Test", "Run it against the spec's checks"],
-                ["Publish", "Add it to Apps, or say plainly why it failed"],
-              ].map(([step, what], i) => (
-                <li key={step} className="flex gap-3">
-                  <span className="grid size-6 shrink-0 place-items-center rounded-full border font-mono text-xs">
-                    {i + 1}
-                  </span>
-                  <span>
-                    <span className="font-medium">{step}</span>
-                    <span className="text-muted-foreground"> · {what}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </div>
+          <Suspense fallback={<Skeleton className="h-64 rounded-2xl" />}>
+            <Factory />
+          </Suspense>
         </section>
       </div>
     </main>
@@ -77,6 +59,12 @@ export default function Ideas() {
 }
 
 const time = (ms: number) => new Date(ms).toISOString().slice(0, 16).replace("T", " ") + " UTC";
+
+async function Factory() {
+  await connection();
+  const email = (await currentUser())?.email ?? (env().GATE !== "sso" ? "local" : null);
+  return <FactoryPanel initial={email ? listBuilds(email) : []} />;
+}
 
 async function Signals() {
   await connection();

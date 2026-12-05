@@ -19,6 +19,10 @@ export async function proxy(req: NextRequest) {
   if (DEVICE_ROUTES.has(req.nextUrl.pathname) && /^Bearer\s/i.test(req.headers.get("authorization") ?? "")) {
     return NextResponse.next({ request: { headers } });
   }
+  // The factory's worker has no login cookie either: it sends FACTORY_TOKEN, which those routes check.
+  if (req.nextUrl.pathname.startsWith("/api/factory/") && /^Bearer\s/i.test(req.headers.get("authorization") ?? "")) {
+    return NextResponse.next({ request: { headers } });
+  }
   if (gate === "key") return teamKeyGate(req, headers);
 
   const pathAndQuery = req.nextUrl.pathname + req.nextUrl.search;
