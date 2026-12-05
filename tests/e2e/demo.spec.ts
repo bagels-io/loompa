@@ -20,6 +20,35 @@ test("the demo permit portal opens an application and its parcel", async ({ page
   await expect(parcels.getByText("350 m²").first()).toBeVisible();
 });
 
+test("the demo portal records a rejection, and Back returns to the queue", async ({ page }) => {
+  await page.goto(`${base}/portal.html`);
+  await page.getByRole("link", { name: "BP-26-0143" }).click();
+  await page.getByRole("button", { name: "Reject" }).click();
+  await expect(page.getByText("Rejected: returned for corrections.")).toBeVisible();
+  await expect(page.getByRole("row", { name: /BP-26-0143/ })).toContainText("Rejected");
+
+  await page.getByRole("link", { name: "BP-26-0141" }).click();
+  await page.getByRole("button", { name: "Accept" }).click();
+  await expect(page.getByRole("row", { name: /BP-26-0141/ })).toContainText("Accepted");
+
+  // The browser's Back button steps back through the applications, then to the empty queue.
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: /BP-26-0143/ })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Select an application" })).toBeVisible();
+});
+
+test("the demo Parcel Viewer's Back button returns to the previous parcel", async ({ page }) => {
+  await page.goto(`${base}/parcels.html`);
+  for (const id of ["KF-102-014", "KF-308-021"]) {
+    await page.getByPlaceholder(/Parcel number/).fill(id);
+    await page.getByRole("button", { name: "Search" }).click();
+    await expect(page.getByRole("heading", { name: `Parcel ${id}` })).toBeVisible();
+  }
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Parcel KF-102-014" })).toBeVisible();
+});
+
 test("the demo zoning code shows the limits", async ({ page }) => {
   await page.goto(`${base}/code.html`);
   const r1 = page.locator("#district-R-1");

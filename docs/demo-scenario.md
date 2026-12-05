@@ -18,7 +18,7 @@ accepted. For every application, the clerk:
 4. works out lot coverage (footprint ÷ lot area) in **Calculator**;
 5. writes a short letter in **TextEdit** from a template, listing what to fix (or a one-line
    acceptance when everything passes);
-6. clicks **Mark as reviewed** in ePermits.
+6. clicks **Accept** in ePermits if everything passes, or **Reject** if it sent a correction letter.
 
 Three systems, one sum and a nearly identical letter, every time. That's the friction loompa should
 find.
@@ -85,7 +85,7 @@ For BP-26-0141, BP-26-0142 and BP-26-0143, in order, do the job by hand at a nat
 5. TextEdit: a new copy of the template; fill in the name, number and address, and type each item
    to fix, copying the wording from the bottom of the template. Save it as `BP-26-0142 letter.txt`
    and so on.
-6. ePermits: Mark as reviewed.
+6. ePermits: Accept (BP-26-0141) or Reject (BP-26-0142, BP-26-0143).
 
 About a minute and a half per application, so 4–5 minutes in all and roughly 25–30 captures before
 duplicates are dropped. If live capture fails on the day, use this recording and say so.

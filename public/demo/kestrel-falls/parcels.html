@@ -67,14 +67,17 @@
           </div>`;
       }
 
+      // Each search is its own #address, so the browser's Back button returns to the previous parcel.
       document.getElementById("search").onsubmit = (e) => {
         e.preventDefault();
-        show(document.getElementById("q").value);
+        const q = document.getElementById("q").value.trim();
+        if (decodeURIComponent(location.hash.slice(1)) === q) show(q);
+        else location.hash = encodeURIComponent(q);
       };
       function fromHash() {
-        if (!location.hash) return;
         const q = decodeURIComponent(location.hash.slice(1));
         document.getElementById("q").value = q;
+        if (!q) document.title = "Parcel Viewer · City of Kestrel Falls";
         show(q);
       }
       window.addEventListener("hashchange", fromHash);
