@@ -119,14 +119,13 @@ const summary = {
   open_points: [],
 };
 const spec = (over: Partial<Written> = {}): Written => ({
-  follow_up: [],
   summary,
   prd: "## Problem\nThe final spec, long enough.",
   ...over,
 });
 
-function model(writes: Written[]) {
-  const ask = vi.fn<(input: ModelInput) => Promise<Asked>>(async () => asked);
+function model(writes: Written[], questions: Asked = asked) {
+  const ask = vi.fn<(input: ModelInput) => Promise<Asked>>(async () => questions);
   const write = vi.fn<(input: ModelInput) => Promise<Written>>(async () => writes.shift() ?? spec());
   return { ask, write } satisfies SpecModel;
 }
@@ -192,11 +191,11 @@ describe("finalize: questions, then the spec", () => {
     expect(input.text).toContain('window "ePermits"');
     expect(input.images).toHaveLength(2);
 
-    expect(s.questions.map((q) => q.kind)).toEqual(["url", "document", "checklist", "text"]);
+    // At most 3: the rest are dropped.
+    expect(s.questions.map((q) => q.kind)).toEqual(["url", "document", "checklist"]);
     expect(s.questions[0].suggested).toBe("http://city.test/code.html");
     // Only real options are pre-ticked; a choice with no options becomes a text question.
     expect(s.questions[2].suggested).toEqual(["Parcel number"]);
-    expect(s.questions[3]).toMatchObject({ prompt: "No options given", options: [] });
     // Starting again does nothing while it's under way.
     expect(specAction(USER, ideaId, { action: "start" })).toBeNull();
   });
@@ -217,7 +216,6 @@ describe("finalize: questions, then the spec", () => {
     expect(text).toContain("Dear {applicant}"); // the pasted template
     expect(text).toContain("A: Application ID; Footprint");
     expect(text).toContain("couldn't be read: The page answered 404");
-    expect(text).toContain("Follow-up questions are allowed");
 
     expect(s).toMatchObject({ status: "ready", summary, prd: "## Problem\nThe final spec, long enough." });
     expect(s.sources.map((x) => [x.kind, x.error])).toEqual([
@@ -236,30 +234,37 @@ describe("finalize: questions, then the spec", () => {
       "# Pages that couldn't be read\n- http://broken.test/portal.html#ePermits: The page answered 404",
     );
     expect(input.text).toContain("counts as given, not assumed");
-    expect(input.text).toContain("ask the person to paste that part of the page");
+    expect(input.text).toContain("list it in open_points");
+    expect(input.fullDetail).toBe(true); // the screenshots are the only copy of that page
     expect(input.images).toHaveLength(2); // every screenshot the idea has, up to the higher limit
     // What names the page in a screenshot: its #fragment and its file name.
     expect(pageWords("https://city.test/demo/parcels.html#KF-102-014")).toEqual(["kf-102-014", "parcels"]);
     expect(pageWords("not an address")).toEqual([]);
   });
 
-  it("asks one round of follow-ups at most", async () => {
-    const followUp = { ...asked.questions[0], prompt: "Which table applies to corner lots?" };
-    const m = model([
-      spec({ follow_up: [followUp], prd: "", summary: { ...summary, what: "" } }),
-      spec({ follow_up: [followUp] }), // ignored: no third round
-    ]);
+  it("writes the spec straight after one round of questions, with no follow-ups", async () => {
+    const m = model([spec()]);
     await start(m);
-    let s = await submit(m, []);
-    expect(s).toMatchObject({ status: "asking", round: 2 });
-    expect(s.questions.filter((q) => q.round === 2).map((q) => q.prompt)).toEqual([
-      "Which table applies to corner lots?",
-    ]);
-
-    s = await submit(m, []);
-    expect(m.write.mock.calls[1][0].text).toContain("Follow-up questions are NOT allowed");
+    const s = await submit(m, []);
     expect(s.status).toBe("ready");
-    expect(s.questions).toHaveLength(5);
+    expect(m.write).toHaveBeenCalledTimes(1);
+    expect(s.questions.every((q) => q.round === 1)).toBe(true);
+  });
+
+  it("keeps to at most 3 questions, whatever the model sends", async () => {
+    const [, , , noOptions, blank] = asked.questions;
+    const many: Asked = {
+      questions: [
+        blank,
+        noOptions,
+        ...Array.from({ length: 6 }, (_, i) => ({ ...asked.questions[0], prompt: `Question ${i + 1}?` })),
+      ],
+    };
+    const m = model([spec()], many);
+    const s = await start(m);
+    // Blank ones don't count; a choice with no options becomes a text question.
+    expect(s.questions.map((q) => q.prompt)).toEqual(["No options given", "Question 1?", "Question 2?"]);
+    expect(s.questions[0]).toMatchObject({ kind: "text", options: [] });
   });
 
   it("fails clearly, and retries the step that failed", async () => {

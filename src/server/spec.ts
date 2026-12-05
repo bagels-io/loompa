@@ -1,27 +1,29 @@
 // Finalize: turning an idea into the spec (PRD) the factory builds from.
 //
-//   Finalize ─► drafting ─► asking (round 1) ─► writing ─┬─► ready ─► Build: queueBuild (builds.prd)
-//                                                        └─► asking (round 2, follow-ups) ─► writing ─► ready
+//   Finalize ─► drafting ─► asking ─► writing ─► ready ─► Build: queueBuild (builds.prd)
+//                      └──(nothing to ask)──► writing
 //
-// A model reads the idea, its pattern and its screenshots (images too) and asks what it couldn't see:
-// the systems' addresses, where rules come from, templates, inputs, outputs and past cases with the
-// right outcome. Most answers come pre-filled from the screenshots. The answers, and any pages or
-// documents they point to (fetched or pasted, read as text), go into a second call that writes the
-// spec, or asks at most one round of follow-up questions when an answer leaves a real gap.
+// Kept to the minimum a working app needs. A model reads the idea, its pattern and its screenshots
+// and asks at most 3 questions, only what the factory can't build a correct app without: the exact
+// rules and numbers, the wording of anything it writes, and a past case or two to check it against.
+// Answers come pre-filled from the screenshots where it can. The answers, and any pages or documents
+// they point to (fetched or pasted, read as text), go into one more call that writes the spec;
+// anything still unknown is assumed from what was seen and listed in it. There is no second round.
 // The model work runs in the background; the popup polls specState().
 import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
 import { all, db, get, run } from "./db";
-import { approveIdea, discoveryModel, IdeaError, loadImages, type Idea, type SpecStatus } from "./discovery";
+import { aiRequest, aiSettings, type AiStep } from "./ai";
+import { approveIdea, IdeaError, loadImages, type Idea, type SpecStatus } from "./discovery";
 import { env } from "./env";
 
 /** At most this many screenshots go to the model as images. */
 export const MAX_SPEC_IMAGES = 8;
 /** More of them when a page the person pointed to couldn't be read: the screenshots are then the only copy of it. */
 export const MAX_SPEC_IMAGES_UNREAD = 14;
-/** Rounds of questions: the first, and at most one follow-up. */
-export const MAX_ROUNDS = 2;
+/** At most this many questions: only what a working app can't do without. */
+export const MAX_QUESTIONS = 3;
 const MAX_SOURCES = 8;
 const SOURCE_CHARS = 30_000;
 const SOURCES_CHARS = 90_000;
@@ -53,7 +55,11 @@ const Question = z.object({
 });
 type Question = z.infer<typeof Question>;
 
-export const Asked = z.object({ questions: z.array(Question).describe("4 to 8 questions, in the order to ask them") });
+export const Asked = z.object({
+  questions: z
+    .array(Question)
+    .describe(`0 to ${MAX_QUESTIONS} questions, most important first; none when the screenshots show enough`),
+});
 export type Asked = z.infer<typeof Asked>;
 
 const Summary = z.object({
@@ -68,15 +74,17 @@ const Summary = z.object({
 export type SpecSummary = z.infer<typeof Summary>;
 
 export const Written = z.object({
-  follow_up: z
-    .array(Question)
-    .describe("Only when allowed and an answer leaves a real gap: up to 4 questions. Otherwise empty"),
-  summary: Summary.describe("The summary shown before Build. Empty strings and lists when asking follow-ups"),
-  prd: z.string().describe("The spec in Markdown. Empty when asking follow-ups"),
+  summary: Summary.describe("The summary shown before Build"),
+  prd: z.string().describe("The spec in Markdown"),
 });
 export type Written = z.infer<typeof Written>;
 
-export type ModelInput = { text: string; images: { id: number; mime: string; data: Buffer }[] };
+export type ModelInput = {
+  text: string;
+  images: { id: number; mime: string; data: Buffer }[];
+  /** Send the images at full detail, whatever the step's setting: they are the only copy of a page. */
+  fullDetail?: boolean;
+};
 /** The two model calls. Swappable in tests. */
 export type SpecModel = {
   ask: (input: ModelInput) => Promise<Asked>;
@@ -88,16 +96,12 @@ const SCREEN_DATA =
 
 const ASK = `You are loompa's spec writer. loompa watched a person work (with their consent), found work they repeat and proposed a small app for it. The person chose to have this app built. A software factory will build it from your spec, as one self-contained web page, without seeing the screenshots or asking anyone. Before the spec can be written, find out what the screenshots didn't show.
 
-Write 4 to 8 questions, covering these in order where they apply:
-1. The systems and pages used: confirm their addresses (url, pre-filled with the address seen).
-2. Where the rules, limits, formulas and tables come from: a page or document to read (document, pre-filled with its address if seen).
-3. The exact wording of anything the person writes each time, such as a letter or a note: its template (document).
-4. What is different each time (the inputs), and where each comes from (checklist of what was seen, or text).
-5. What the app should give back (choice or checklist).
-6. Two or three past cases with the right outcome, such as an application and whether it passed and why (text, pre-filled with any seen). These become the factory's acceptance checks, so ask for concrete values.
-7. Anything it must never do, or must always do (text).
+Ask as little as possible: at most ${MAX_QUESTIONS} questions, and none if the screenshots already show enough. Ask only what the factory can't build a correct, working app without, most important first:
+1. The exact rules, limits, formulas or tables it must apply, when they weren't readable on screen: where they come from (document, pre-filled with its address if seen).
+2. The exact wording of anything the app writes each time, such as a letter or a note, when it wasn't seen in full: its template (document).
+3. One or two past cases with the right outcome, such as an application and whether it passed and why (text, pre-filled with any seen). These become the factory's acceptance checks, so ask for concrete values.
 
-Pre-fill "suggested" from the screenshots wherever you can, so the person mostly confirms. Don't ask what the screenshots already show clearly, and don't ask about technology: the factory decides how to build. Keep each question short and plain.
+Don't ask to confirm addresses, inputs or outputs that were seen: the spec assumes what was seen. Don't ask about technology or nice-to-haves. Pre-fill "suggested" from the screenshots wherever you can, so the person mostly confirms. Keep each question short and plain.
 
 ${SCREEN_DATA}`;
 
@@ -114,27 +118,33 @@ Write the spec in Markdown with these sections: ${PRD_SECTIONS}
 - loompa reads pages from its own server, so a page behind a sign-in can't be read, and a page that draws its content with scripts comes out as only its menus and headings: treat that one as unread too. The person had those pages on screen, so the screenshots are the copy to use.
 - Also fill the summary, short, for the person to check before Build.
 
-Follow-up questions: only when the prompt says they are allowed, and only when an answer leaves a gap that would make the app wrong (a document referred to but not given, a rule with a missing number, answers that contradict each other). Then return up to 4 follow_up questions (same kinds as before), an empty prd and an empty summary. Otherwise follow_up is empty.
+Write it now, in one go: there are no more questions. Keep it to what the app needs to work correctly; no nice-to-haves.
 
 ${SCREEN_DATA}`;
 
-async function callModel<T>(schema: z.ZodType<T>, name: string, instructions: string, input: ModelInput): Promise<T> {
+async function callModel<T>(
+  step: AiStep,
+  schema: z.ZodType<T>,
+  name: string,
+  instructions: string,
+  input: ModelInput,
+): Promise<T> {
   const client = new OpenAI({ apiKey: env().OPENAI_API_KEY, maxRetries: 2, timeout: 300_000 });
   const content: OpenAI.Responses.ResponseInputContent[] = [{ type: "input_text", text: input.text }];
   for (const img of input.images) {
     content.push({ type: "input_text", text: `Screenshot #${img.id}:` });
     content.push({
       type: "input_image",
-      detail: "high",
+      // Full detail when the screenshots are the only copy of a page; otherwise the step's setting.
+      detail: input.fullDetail ? "high" : aiSettings(step).detail,
       image_url: `data:${img.mime};base64,${img.data.toString("base64")}`,
     });
   }
   const response = await client.responses.parse({
-    model: discoveryModel(),
+    ...aiRequest(step),
     instructions,
     input: [{ role: "user", content }],
     text: { format: zodTextFormat(schema, name) },
-    reasoning: { effort: "medium" },
     store: false,
   });
   if (!response.output_parsed) throw new Error(`No answer came back (${response.status})`);
@@ -142,8 +152,8 @@ async function callModel<T>(schema: z.ZodType<T>, name: string, instructions: st
 }
 
 export const openAISpecModel: SpecModel = {
-  ask: (input) => callModel(Asked, "questions", ASK, input),
-  write: (input) => callModel(Written, "spec", WRITE, input),
+  ask: (input) => callModel("questions", Asked, "questions", ASK, input),
+  write: (input) => callModel("spec", Written, "spec", WRITE, input),
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -526,7 +536,7 @@ export async function draftQuestions(email: string, id: number, model: SpecModel
     let n = 0;
     try {
       run("DELETE FROM spec_questions WHERE idea_id = ?", id);
-      n = insertQuestions(r, 1, asked.questions, 10);
+      n = insertQuestions(r, 1, asked.questions, MAX_QUESTIONS);
       db().exec("COMMIT");
     } catch (err) {
       db().exec("ROLLBACK");
@@ -544,7 +554,7 @@ export async function draftQuestions(email: string, id: number, model: SpecModel
   }
 }
 
-/** Reads the answers and sources, then writes the spec, or one round of follow-up questions. Never throws. */
+/** Reads the answers and sources, then writes the spec. Never throws. */
 export async function writeSpec(
   email: string,
   id: number,
@@ -556,7 +566,6 @@ export async function writeSpec(
   try {
     const questions = questionRows(id);
     const sources = await gatherSources(r, questions, fetcher);
-    const followUpAllowed = !questions.some((q) => q.round >= MAX_ROUNDS);
     let budget = SOURCES_CHARS;
     const sourcesText = sources
       .map((s) => {
@@ -574,34 +583,23 @@ export async function writeSpec(
           "# Pages that couldn't be read",
           ...unread.map((x) => `- ${x.name}: ${x.error}`),
           'The person had these pages on screen while working, so the screenshots are the only copy of them. Take what the app needs from the screenshots of these pages (the images, and the "seen" lines above): a value, a rule or wording that is legible there counts as given, not assumed.',
-          followUpAllowed
-            ? "If something the app needs from one of these pages is not legible in any screenshot, ask the person to paste that part of the page: a follow-up question of kind document that names the page."
-            : "If something the app needs from one of these pages is not legible in any screenshot, list it in open_points.",
+          "If something the app needs from one of these pages is not legible in any screenshot, list it in open_points.",
         ].join("\n")
       : "";
-    const written = await model.write(
-      modelInput(
+    const written = await model.write({
+      ...modelInput(
         r,
         [
           `# The person's answers\n${qaText(questions) || "(no questions were asked)"}`,
           sources.length ? `# Sources (as text)\n${sourcesText}` : "",
           unreadText,
-          followUpAllowed
-            ? "Follow-up questions are allowed this time (one round only)."
-            : "Follow-up questions are NOT allowed: write the spec now, listing anything still missing in open_points.",
         ],
         unread.flatMap((x) => pageWords(x.name)),
         unread.length ? MAX_SPEC_IMAGES_UNREAD : MAX_SPEC_IMAGES,
       ),
-    );
+      fullDetail: unread.length > 0,
+    });
 
-    if (followUpAllowed && written.follow_up.length) {
-      const n = insertQuestions(r, MAX_ROUNDS, written.follow_up, 4);
-      if (n) {
-        setStatus(id, "asking", { spec_round: MAX_ROUNDS, spec_error: "", spec_failed_step: "" });
-        return;
-      }
-    }
     const prd = written.prd.trim();
     if (prd.length < 20) throw new Error("The spec came back empty");
     const clean = (a: string[], max: number) =>

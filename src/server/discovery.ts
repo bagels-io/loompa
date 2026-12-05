@@ -12,6 +12,7 @@ import { z } from "zod";
 import { queueBuild } from "./builds";
 import { capturesDir } from "./captures";
 import { all, db, get, run } from "./db";
+import { aiRequest, aiSettings } from "./ai";
 import { env } from "./env";
 
 export const WINDOW_DAYS = 7;
@@ -201,7 +202,7 @@ export type Discovered = { found: Found; model: string; inputTokens: number; out
 /** Finds patterns and ideas. Swappable in tests. */
 export type Discoverer = (input: DiscoveryInput) => Promise<Discovered>;
 
-export const discoveryModel = () => env().DISCOVERY_MODEL;
+export const discoveryModel = () => aiSettings("ideas").model;
 
 /** The real discoverer: one OpenAI call with a structured answer. */
 export const discoverWithOpenAI: Discoverer = async ({ text, images }) => {
@@ -211,16 +212,15 @@ export const discoverWithOpenAI: Discoverer = async ({ text, images }) => {
     content.push({ type: "input_text", text: `Screenshot #${img.id}:` });
     content.push({
       type: "input_image",
-      detail: "high",
+      detail: aiSettings("ideas").detail,
       image_url: `data:${img.mime};base64,${img.data.toString("base64")}`,
     });
   }
   const response = await client.responses.parse({
-    model: discoveryModel(),
+    ...aiRequest("ideas"),
     instructions: SYSTEM,
     input: [{ role: "user", content }],
     text: { format: zodTextFormat(Found, "discovery") },
-    reasoning: { effort: "medium" },
     store: false,
   });
   if (!response.output_parsed) throw new Error(`No answer came back (${response.status})`);

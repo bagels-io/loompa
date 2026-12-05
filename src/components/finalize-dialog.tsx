@@ -151,9 +151,7 @@ export function FinalizeDialog({
               : status === "ready"
                 ? "Here's what the factory will build. Check it, then Build."
                 : status === "asking"
-                  ? spec?.round === 2
-                    ? "Your answers left a few gaps. A few more questions, then the spec."
-                    : "A few questions about what the screenshots don't show. Most are filled in from what loompa saw: check them and fix anything that's wrong."
+                  ? "Just what the app can't work without. Answers are filled in from what loompa saw where it could: check them, then write the spec."
                   : "Before the factory builds it, loompa writes a spec: what the app does, its rules and how to check it."}
           </DialogDescription>
         </DialogHeader>
