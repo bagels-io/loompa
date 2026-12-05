@@ -66,6 +66,10 @@ describe("builds for the factory", () => {
       checks: { total: 40, passed: 12, failed: 1 },
       agents: ["Tester"],
     });
+    // A big build can have more than 20 agents at work: the first 20 are kept, not the report refused.
+    const many = Array.from({ length: 25 }, (_, i) => `Tester · S-R1-${i}`);
+    expect(reportStatus(b.id, { stage: "Building", stages, agents: many })).toBe(true);
+    expect(getBuild(b.id)!.agents).toEqual(many.slice(0, 20));
     // The live detail: every check as a cell, what each agent is doing, the latest events.
     const live = {
       round: 1,
