@@ -5,8 +5,7 @@
 <h1 align="center">loompa</h1>
 
 <p align="center">
-  <strong>See how the work really gets done.</strong><br>
-  User research that runs itself: evidence instead of anecdotes, and a spec ready to build.
+  <strong>See how the work really gets done.</strong>
 </p>
 
 <p align="center">
