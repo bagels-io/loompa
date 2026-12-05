@@ -23,3 +23,9 @@ next-env.d.ts
 .DS_Store
 *.pem
 npm-debug.log*
+
+# mac app (Electron) and shared build output
+/mac/node_modules/
+/mac/out/
+/mac/dist/
+/shared/node_modules/
