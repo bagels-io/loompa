@@ -50,8 +50,11 @@ export function Grade({ kind, score, why }: { kind: GradeKind; score: number; wh
           {g.label}
         </span>
         <span className="flex gap-1" role="img" aria-label={`${g.label} ${score} of 5`}>
+          {/* They pop in one by one (.grade-pop in globals.css). */}
           {[1, 2, 3, 4, 5].map((n) => (
-            <span key={n}>{g.icon({ filled: n <= score, className: "size-6" })}</span>
+            <span key={n} className="grade-pop" style={{ ["--i" as string]: n }}>
+              {g.icon({ filled: n <= score, className: "size-6" })}
+            </span>
           ))}
         </span>
       </div>

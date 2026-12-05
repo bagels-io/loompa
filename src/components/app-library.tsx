@@ -2,9 +2,21 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { AppWindow, Maximize2, X } from "lucide-react";
+import { AppWindow, Maximize2, Ticket, X } from "lucide-react";
 import { AppFrame } from "@/components/app-frame";
 import { buttonVariants } from "@/components/ui/button";
+import { play } from "@/lib/sounds";
+
+// The apps this browser has already unwrapped, so each new one arrives as a golden ticket just once.
+const SEEN = "loompa:seen-apps";
+
+function readSeen(): Set<number> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(SEEN) ?? "[]") as number[]);
+  } catch {
+    return new Set();
+  }
+}
 
 export type LibraryApp = {
   id: number;
@@ -24,6 +36,24 @@ export type LibraryApp = {
 export function AppLibrary({ apps }: { apps: LibraryApp[] }) {
   const [open, setOpen] = useState<LibraryApp | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  // Apps this browser hasn't seen yet: they arrive wrapped in gold foil, which peels away once. Read after
+  // the page is in the browser (the server can't know), then remembered as soon as they've unwrapped.
+  const [fresh, setFresh] = useState<number[]>([]);
+  useEffect(() => {
+    const seen = readSeen();
+    const ids = apps.map((a) => a.id).filter((id) => !seen.has(id));
+    if (!ids.length) return;
+    const show = setTimeout(() => setFresh(ids), 0);
+    const sound = setTimeout(() => play("rustle"), 500);
+    const done = setTimeout(
+      () => {
+        play("chime");
+        localStorage.setItem(SEEN, JSON.stringify([...seen, ...ids]));
+      },
+      1400 + ids.length * 250,
+    );
+    return () => [show, sound, done].forEach(clearTimeout);
+  }, [apps]);
 
   useEffect(() => {
     const d = dialog.current;
@@ -36,13 +66,29 @@ export function AppLibrary({ apps }: { apps: LibraryApp[] }) {
     <>
       <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label="Your apps">
         {apps.map((a) => (
-          <li key={a.id}>
+          <li key={a.id} className="relative">
+            {fresh.includes(a.id) && (
+              <span className="pointer-events-none absolute -top-2 -right-2 z-20 flex items-center gap-1 overflow-hidden rounded-md bg-gold px-2 py-0.5 text-xs font-semibold text-plum shadow-md">
+                <Ticket className="size-3.5" aria-hidden />
+                New
+                <span className="ticket-shine absolute inset-0" aria-hidden />
+              </span>
+            )}
             <button
               type="button"
               onClick={() => setOpen(a)}
               className="group grid w-full overflow-hidden rounded-2xl border bg-card text-left shadow-xs transition-shadow hover:shadow-md focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
             >
-              <AppArt app={a} />
+              <span className="relative">
+                <AppArt app={a} />
+                {fresh.includes(a.id) && (
+                  <span
+                    className="foil-wrap peel absolute inset-0 z-10"
+                    style={{ ["--peel-delay" as string]: `${0.5 + fresh.indexOf(a.id) * 0.25}s` }}
+                    aria-hidden
+                  />
+                )}
+              </span>
               <span className="grid gap-1 border-t p-4">
                 <span className="font-medium">{a.name}</span>
                 {a.blurb && <span className="line-clamp-2 text-sm text-muted-foreground">{a.blurb}</span>}
