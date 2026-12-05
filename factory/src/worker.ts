@@ -23,7 +23,7 @@ function statusOf(id: string) {
     detail: now?.detail ?? "",
     stages: item.stages.map((s: any) => ({ name: s.name, state: s.state, detail: s.detail })),
     checks: d.checks.length ? { total: d.checks.length, passed: judged.filter((c: any) => c.verdict === "pass").length, failed: judged.filter((c: any) => c.verdict === "fail").length } : null,
-    agents: d.agents.active.map((a: any) => a.who),
+    agents: d.agents.active.slice(0, 20).map((a: any) => String(a.who).slice(0, 120)),
     // The detail behind the stages, for a host that shows the build as it happens: every check as one cell,
     // what each working agent is doing right now, and the latest events.
     live: {

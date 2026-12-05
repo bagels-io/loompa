@@ -189,7 +189,11 @@ export const StatusReport = z.object({
   checks: z
     .object({ total: z.number().int(), passed: z.number().int(), failed: z.number().int().default(0) })
     .nullish(),
-  agents: z.array(z.string().max(120)).max(20).default([]),
+  // Every agent at work: a big build (many testers and re-runs) can pass 20, so keep the first 20, not refuse it.
+  agents: z.preprocess(
+    (v) => (Array.isArray(v) ? v.slice(0, 20).map((a) => (typeof a === "string" ? a.slice(0, 120) : a)) : v),
+    z.array(z.string().max(120)).max(20).default([]),
+  ),
   live: LiveIn.nullish(),
 });
 
