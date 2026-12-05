@@ -1,7 +1,6 @@
 import { Download } from "lucide-react";
 import Link from "next/link";
-import { Glow, SiteHeader } from "@/components/site-header";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { GitHubIcon, Glow, SiteHeader } from "@/components/site-header";
 import { buttonVariants } from "@/components/ui/button";
 import { site } from "@/lib/site";
 
@@ -12,12 +11,12 @@ export default function Landing() {
       <Glow />
       <SiteHeader>
         <a href={site.repo} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+          <GitHubIcon className="size-4" />
           GitHub
         </a>
         <Link href="/app" className={buttonVariants({ variant: "ghost", size: "sm" })}>
           Open app
         </Link>
-        <ThemeToggle />
       </SiteHeader>
 
       <main className="flex flex-1 flex-col items-center justify-center gap-6 px-5 pb-[max(4rem,env(safe-area-inset-bottom))] text-center">
@@ -33,12 +32,6 @@ export default function Landing() {
             <Download aria-hidden />
             Download for Mac
           </a>
-          <p className="text-xs text-muted-foreground">
-            macOS 15+ · first launch: right-click → Open ·{" "}
-            <a href={site.macReleases} className="underline underline-offset-4">
-              releases
-            </a>
-          </p>
         </div>
       </main>
     </div>
