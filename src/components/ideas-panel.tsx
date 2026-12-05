@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { Check, Clock, Loader2, Sparkles, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import type { DiscoveryState, Idea, Pattern } from "@/server/discovery";
+import type { DiscoveryState, Idea } from "@/server/discovery";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const ago = (ms: number) => {
@@ -23,6 +24,14 @@ export function IdeasPanel({ initial }: { initial: DiscoveryState }) {
   const [error, setError] = useState("");
   const [pending, setPending] = useState<number | "run" | null>(null);
   const running = state.run?.status === "running";
+  const router = useRouter();
+  const wasRunning = useRef(running);
+
+  // When a look finishes, refresh the page so "Repetitive work" shows its patterns.
+  useEffect(() => {
+    if (wasRunning.current && !running) router.refresh();
+    wasRunning.current = running;
+  }, [running, router]);
 
   useEffect(() => {
     if (!running) return;
@@ -148,8 +157,6 @@ export function IdeasPanel({ initial }: { initial: DiscoveryState }) {
           </p>
         )
       )}
-
-      {state.patterns.length > 0 && <Patterns patterns={state.patterns} />}
     </div>
   );
 }
@@ -271,29 +278,5 @@ function IdeaCard({
         </div>
       )}
     </li>
-  );
-}
-
-function Patterns({ patterns }: { patterns: Pattern[] }) {
-  return (
-    <details className="rounded-2xl border bg-card/70 p-4 text-sm shadow-xs backdrop-blur">
-      <summary className="min-h-11 cursor-pointer content-center font-medium">
-        Patterns seen ({patterns.length})
-      </summary>
-      <ul className="mt-2 grid gap-3">
-        {patterns.map((p) => (
-          <li key={p.id} className="grid gap-0.5">
-            <p className="font-medium">
-              {p.name}{" "}
-              <span className="font-normal text-muted-foreground">
-                · {p.times_seen === 1 ? "once" : `${p.times_seen} times`} · {p.apps.join(", ")}
-              </span>
-            </p>
-            <p className="text-muted-foreground">{p.summary}</p>
-            {p.steps.length > 0 && <p className="text-xs text-muted-foreground">{p.steps.join(" → ")}</p>}
-          </li>
-        ))}
-      </ul>
-    </details>
   );
 }

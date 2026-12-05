@@ -13,6 +13,7 @@ import {
   discoveryState,
   dismissIdea,
   hoursPerMonth,
+  newSignals,
   MAX_IMAGES,
   pickImages,
   runDiscovery,
@@ -239,6 +240,32 @@ describe("looking for ideas", () => {
     await runDiscovery(first.run.id, vi.fn(async () => Promise.reject(new Error("model down"))));
     expect(discoveryState(USER).run).toMatchObject({ status: "failed", error: "model down" });
     expect(startDiscovery(USER, false).started).toBe(true);
+  });
+
+  it("groups repetitive screenshots by app and category, counting only those since the last finished run", async () => {
+    await shot(50, { app: "Claude Desktop", category: "coding" });
+    await shot(40, { app: "claude desktop ", category: "coding" });
+    await shot(30, { app: "Terminal", category: "coding" });
+    await shot(25, { repetitive: false });
+    await shot(20, { sensitive: true });
+    let s = newSignals(USER);
+    expect(s).toMatchObject({ since: null, total: 3 });
+    expect(s.groups.map((g) => [g.app.trim().toLowerCase(), g.count])).toEqual([
+      ["claude desktop", 2],
+      ["terminal", 1],
+    ]);
+
+    const runId = start();
+    await runDiscovery(runId, fake(answer([])));
+    expect(newSignals(USER)).toMatchObject({ total: 0, groups: [] });
+    // A screenshot taken after the run started is new again.
+    const { captured_at } = await (async () => {
+      const id = await shot(-1);
+      return get<{ captured_at: number }>("SELECT captured_at FROM captures WHERE id = ?", id)!;
+    })();
+    s = newSignals(USER, captured_at);
+    expect(s.total).toBe(1);
+    expect(s.since).not.toBeNull();
   });
 
   it("finishes at once when there is nothing to read", async () => {

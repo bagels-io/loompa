@@ -547,6 +547,31 @@ export function discoveryState(email: string): DiscoveryState {
   return { enabled: env().OPENAI_API_KEY !== "", run: latest, ideas, patterns };
 }
 
+export type SignalGroup = { app: string; category: string; count: number; latest: number };
+export type Signals = { since: number | null; total: number; groups: SignalGroup[] };
+
+/**
+ * Screenshots marked repetitive that the latest finished run hasn't read (all of the last week before
+ * the first run), grouped by app and category. Sensitive ones are left out, as they are from runs.
+ */
+export function newSignals(email: string, now = Date.now()): Signals {
+  const last = get<{ started_at: number }>(
+    "SELECT started_at FROM discovery_runs WHERE user_email = ? AND status = 'done' ORDER BY id DESC LIMIT 1",
+    email,
+  );
+  const from = Math.max(last?.started_at ?? 0, now - WINDOW_DAYS * 86_400_000);
+  const groups = all<SignalGroup>(
+    `SELECT MIN(a.app) AS app, a.category, COUNT(*) AS count, MAX(c.captured_at) AS latest
+       FROM captures c JOIN capture_analyses a ON a.capture_id = c.id
+      WHERE c.user_email = ? AND a.status = 'done' AND a.repetitive = 1 AND a.sensitive = 0 AND c.captured_at > ?
+      GROUP BY lower(trim(a.app)), a.category
+      ORDER BY count DESC, latest DESC`,
+    email,
+    from,
+  );
+  return { since: last?.started_at ?? null, total: groups.reduce((n, g) => n + g.count, 0), groups };
+}
+
 export class IdeaError extends Error {}
 
 /** Approves an idea: queues a build for the factory with its PRD. Returns the idea. */

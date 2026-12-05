@@ -45,6 +45,9 @@ test("the Ideas tab shows an idea and can dismiss it", async ({ page }) => {
   await expect(card.getByText("Could save about 3.6 h a month")).toBeVisible();
   await expect(card.getByText("Seen 3 times, about 6 min each")).toBeVisible();
 
+  // The run's pattern shows under "Repetitive work".
+  await expect(page.getByRole("list", { name: "Patterns" }).getByText("Permit intake check")).toBeVisible();
+
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 
