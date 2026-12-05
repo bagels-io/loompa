@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { analyzeCapture, kickAnalysis, nextToAnalyze, type Describer } from "@/server/analysis";
+import { analyzeCapture, kickAnalysis, MAX_DETAILS, nextToAnalyze, type Describer } from "@/server/analysis";
 import { captureFile, deleteCaptures, saveCapture, timeline } from "@/server/captures";
 import { get, openDb, useDb } from "@/server/db";
 import { createDevice, deviceForToken } from "@/server/devices";
@@ -17,7 +17,7 @@ const fake = (over: object = {}): Describer =>
       activity: "Comparing the site plan's setbacks with the zoning rules.",
       app: "Preview",
       category: "documents" as const,
-      details: ["Permit 14-022.pdf", "Front setback 5.5 m", "R-2 rules", "a", "b", "too many"],
+      details: ["Permit 14-022.pdf", "Front setback: 5.5 m", "R-2 | 9.0 m | 40%", ...Array.from({ length: 20 }, (_, i) => `fact ${i}`)],
       repetitive: true,
       repetitive_reason: "The same check is done on every application.",
       sensitive: false,
@@ -66,7 +66,8 @@ describe("screenshot analysis", () => {
       sensitive: false,
       sensitive_reason: "",
     });
-    expect(item.details).toHaveLength(5);
+    expect(item.details).toHaveLength(MAX_DETAILS); // the facts on screen, capped
+    expect(item.details).toContain("R-2 | 9.0 m | 40%");
     expect(nextToAnalyze()).toBeNull();
   });
 

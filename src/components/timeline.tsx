@@ -324,11 +324,14 @@ function Entry({ item, time, aiEnabled, selecting, selected, onSelect, onDelete 
             <p className="text-sm text-muted-foreground">{item.activity}</p>
             {item.details.length > 0 && (
               <ul className="mt-1 flex flex-wrap gap-1.5" aria-label="Seen on screen">
-                {item.details.map((d, i) => (
-                  <li key={i} className="rounded-md border bg-background/60 px-2 py-0.5 text-xs">
+                {item.details.slice(0, 6).map((d, i) => (
+                  <li key={i} className="rounded-md border bg-background/60 px-2 py-0.5 text-xs break-words">
                     {d}
                   </li>
                 ))}
+                {item.details.length > 6 && (
+                  <li className="px-1 py-0.5 text-xs text-muted-foreground">+{item.details.length - 6} more</li>
+                )}
               </ul>
             )}
           </>

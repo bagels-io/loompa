@@ -15,7 +15,7 @@ Reviewers looked for decisions the idea leaves open. Their findings:
 Write the requirements.
 
 - Each requirement states one behaviour a user can see: "When <situation>, the app shall <visible result>." Say what the product does, never how it is built.
-- Keep to what one small web app can do well: 5 to 8 requirements. The app runs entirely in the browser with no server and no outside services, so do not require accounts, email, file storage on a server, or live data from other systems.
+- Keep to what one small web app can do well: 5 to 8 requirements. The app runs entirely in the browser with no server and no outside services, so do not require accounts, email, file storage on a server, or live data from other systems, except reading the data sources the idea lists under "## Data sources" where the limits below allow it: keep those addresses and how each value is read from them, word for word, in the requirements that use them.
 - Mark `origin: human` when the owner's words say it, and copy the words that say it into `source`. Mark `origin: assumed` when you filled a gap, using the open decisions above or your own judgement. Do not present a guess as the owner's wish.
 - Where the exact wording of a message, label or result matters, put that wording in double quotes inside the statement. The tester will look for quoted text exactly, so quote only wording you want fixed.
 - If behaviour depends on today's date, say so plainly in the statement (for example "more than 14 days before today"). The tester can set today's date.

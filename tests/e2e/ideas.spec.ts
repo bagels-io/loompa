@@ -32,10 +32,11 @@ function seed() {
   const idea = db
     .prepare(
       `INSERT INTO ideas (run_id, pattern_id, user_email, name, blurb, problem, solution, prd, minutes_saved, times_per_week,
-       hours_per_month, assumptions, confidence, complexity, created_at, updated_at)
+       hours_per_month, assumptions, confidence, complexity, kinds, removes, created_at, updated_at)
      VALUES (?, ?, 'local', 'Permit checker', 'Checks an application against its zone.', 'Three systems, by hand.',
        'Paste it in; it checks the limits.', '## Problem\nA long enough PRD.', 5, 10, 3.6,
-       '["Seen 3 times in 2 days."]', 'high', 'medium', ?, ?)`,
+       '["Seen 3 times in 2 days."]', 'high', 'medium', '["look_up","check_rules"]',
+       '["Looking up the zone''s limits"]', ?, ?)`,
     )
     .run(run.lastInsertRowid, pattern.lastInsertRowid, now, now);
   db.close();
@@ -54,6 +55,8 @@ test("the Ideas tab shows an idea, dismisses, restores and resets", async ({ pag
   await expect(card).toBeVisible();
   await expect(card.getByText("Could save about 3.6 h a month")).toBeVisible();
   await expect(card.getByText("Seen 3 times, about 6 min each")).toBeVisible();
+  await expect(card.getByRole("list", { name: "Kinds of work" })).toHaveText(/Look up and gather\s*Check against rules/);
+  await expect(card.getByRole("list", { name: "Steps it removes" })).toHaveText("Looking up the zone's limits");
 
   // The run's pattern shows under "Repetitive work".
   await expect(page.getByRole("list", { name: "Patterns" }).getByText("Permit intake check")).toBeVisible();
@@ -134,7 +137,7 @@ test("Finalize: answer the questions in a popup, review the spec, build", async 
 
   // The spec is written (as the model would): the popup shows the summary, and Build hands it over.
   const d = open();
-  d.prepare(`UPDATE ideas SET spec_status = 'ready', prd = ?, spec_summary = ? WHERE id = ?`).run(
+  d.prepare(`UPDATE ideas SET spec_status = 'ready', prd = ?, spec_summary = ?, spec_sources = ? WHERE id = ?`).run(
     "## Problem\nThe written spec for the permit checker.",
     JSON.stringify({
       what: "Checks a permit application against its zone's limits.",
@@ -145,12 +148,14 @@ test("Finalize: answer the questions in a popup, review the spec, build", async 
       checks: ["300 m² lot, 120 m² footprint → accept"],
       open_points: [],
     }),
+    JSON.stringify([{ address: "http://city.test/demo/data.js", holds: "Applications", format: "text" }]),
     id,
   );
   d.close();
   await page.reload();
   await card.getByRole("button", { name: "Review the spec" }).click();
   await expect(dialog.getByText("R-1: lot coverage at most 40%")).toBeVisible();
+  await expect(dialog.getByText("http://city.test/demo/data.js")).toBeVisible();
   await dialog.getByText("The full spec").click();
   await expect(dialog.getByText("The written spec for the permit checker.")).toBeVisible();
   await dialog.getByRole("button", { name: "Build" }).click();

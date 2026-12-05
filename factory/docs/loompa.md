@@ -132,6 +132,12 @@ An app that has to remember something (an edited rules table, a history) keeps i
 
 `manifest.uses_saved_data` says whether this widget calls them.
 
+A widget reads an address on another site (which rarely lets a page read it directly) through `src/source.ts`, for
+the addresses its request lists under `## Data sources`:
+`GET /api/apps/<id>/source?url=<address>` next to its own address. The host reads the address for it and answers
+with what came back (JSON, HTML or text), or `403 { "error" }` for an address that isn't listed. The factory's test
+server answers the same call for the listed addresses.
+
 ### Tables
 
 One way to store all of the above (SQLite):

@@ -6,6 +6,7 @@ import { FactoryPanel } from "@/components/factory-panel";
 import { IdeasPanel } from "@/components/ideas-panel";
 import { listBuilds } from "@/server/builds";
 import { discoveryState, newSignals } from "@/server/discovery";
+import { kindName } from "@/server/playbook";
 import { ownerEmail } from "@/server/user";
 
 // Ideas: apps loompa suggests from what it has seen, and the factory that builds the ones you approve.
@@ -108,6 +109,9 @@ async function Signals() {
                     </span>
                   </span>
                   <span className="text-muted-foreground">{p.summary}</span>
+                  {p.kinds.length > 0 && (
+                    <span className="text-xs text-muted-foreground">{p.kinds.map(kindName).join(" → ")}</span>
+                  )}
                 </span>
               </li>
             ))}
