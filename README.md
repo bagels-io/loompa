@@ -1,63 +1,94 @@
 <p align="center">
-  <img src="docs/logo.png" alt="loompa app icon: a document with a table and chart, half-wrapped in gold foil" width="160">
+  <img src="docs/logo.png" alt="loompa app icon: a document with a table and chart, half-wrapped in gold foil" width="140">
 </p>
 
 <h1 align="center">loompa</h1>
 
-<p align="center"><strong>Your work is the prompt.</strong><br>loompa watches how you work and builds the little apps that make it easier.</p>
+<p align="center">
+  <strong>Your work is the prompt.</strong><br>
+  If you can do it twice, loompa can build it once.
+</p>
 
-## What is it?
-
-Lots of people use ChatGPT, but very few think to build their own software. It isn't that they can't: it's that they don't notice the chances. Who stops mid-task and thinks "a little app could do this for me"?
-
-**loompa notices for you.** It's a Mac app that, with your permission, looks at your screen every few minutes and learns how you work. When it spots something you do over and over (copying the same details between forms, typing the same email, checking the same numbers), it suggests a small app that would do it for you. It shows what it saw and roughly how much time the app would save. Say yes, and loompa writes the app, tests it and adds it to your own app library.
-
-You never write a prompt or have an idea first. Over time you build up a set of apps made around the way you work.
-
-**Example from our demo.** A city hall permit clerk checks every building application against the same checklist and zoning rules, then types the same correction letter each time. loompa sees the pattern and offers a "permit checker" that runs the checks and drafts the letter. The clerk approves it, and loompa builds it, checks it works and adds it to their app library. (All demo data is made up: fictional city, applicants and addresses.)
-
-**Privacy.** Screenshots happen only after you allow them, and you can pause any time. You can delete your data at any time. The apps loompa builds are meant to run in a sandbox, without access to your files or accounts. This is a hackathon prototype, not a finished security product.
-
-_Named after the small, tireless workers in Willy Wonka's factory: a team quietly making things for you._
+<p align="center">
+  <a href="https://loompa.bagels.io">Website</a> ·
+  <a href="https://github.com/bagels-io/loompa/releases/latest/download/Loompa.zip">Download for Mac</a> ·
+  <a href="https://loompa.bagels.io/team">Team</a>
+</p>
 
 ---
 
-## For developers
+## The idea in 30 seconds
 
-The full product brief (concept, flow, data contracts, privacy rules, scope, demo plan) is in [docs/product-brief.md](docs/product-brief.md). Read it before you start.
+Everyone has tasks they repeat all day: copying the same details between systems, checking the same rules, typing the same email. A small app could take most of them over, but nobody stops mid-task to think "I should build software for this".
 
-### Run it
+**loompa notices for you.** It watches how you work (with your permission), spots the repetitive parts and suggests a small app for each one. Say yes, and loompa builds it, tests it and adds it to your own app library.
 
-```sh
-npm install
-npm run dev -- -p 3292        # http://bagels-dev:3292
-npm run check                     # lint, typecheck, unit tests
-npm run build && npm run test:e2e # Playwright at phone and desktop widths
-```
+You never write a prompt. You never even need the idea. Your work is the prompt.
 
-### What is where
+## How it works
 
-| Path                                                  | What                                                                                                                                     |
-| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/app/`                                            | Pages and API routes (Next.js App Router). `up/` is the health check deploy.sh uses.                                                     |
-| `src/components/ui/`                                  | shadcn/ui components, copied in. Add more: `npx shadcn@latest add <name>`.                                                               |
-| `src/server/db.ts`                                    | SQLite (node:sqlite): `all`, `get`, `run`, plain SQL.                                                                                    |
-| `migrations/`                                         | Numbered SQL files, applied in order on first use; `PRAGMA user_version` records the last.                                               |
-| `src/server/env.ts`                                   | Environment variables, checked with Zod. The list is in `.env.example`.                                                                  |
-| `src/proxy.ts`, `src/server/gate.ts`                  | Optional bagels.io SSO login (`GATE=sso`); `src/server/user.ts` says who is signed in.                                                   |
-| `src/server/notes.ts`, `src/components/note-form.tsx` | The example feature on the starter page. Replace it.                                                                                     |
-| `mac/`                                                | The Mac menu-bar app that sends screenshots (Swift; see `mac/README.md`).                                                                |
-| `src/server/devices.ts`, `src/server/captures.ts`     | Device tokens and screenshot storage (`DATA_DIR/captures`); routes in `src/app/api/`.                                                    |
-| `public/demo/kestrel-falls/`, `docs/demo-scenario.md` | The demo: a made-up city permit desk to record (served at `/demo/kestrel-falls/portal.html`), and what each loompa stage should produce. |
-| `tests/unit/`, `tests/e2e/`                           | Vitest and Playwright.                                                                                                                   |
-| `deploy.sh`, `ecosystem.config.cjs`                   | Production: deploy.bagels.io runs deploy.sh on push; PM2 runs the app.                                                                   |
+| | Step | What happens |
+|---|---|---|
+| 👀 | **Watch** | A Mac menu-bar app takes a screenshot every few minutes while you work. You can pause it any time. |
+| 🧠 | **Understand** | AI describes each screenshot: what you're doing, in which app, and whether it looks like manual, repetitive work. Passwords and private details are flagged and left out. |
+| 💡 | **Suggest** | When the same kind of work shows up again and again, loompa proposes an app: a name, what it does, the screenshots that led to it, and grades for impact, effort, confidence and risk. Each idea comes with a short product spec. |
+| 🏭 | **Build** | Approve an idea and loompa's "factory" writes the spec's checks, builds a small self-contained app, and tests it against those checks. |
+| 📱 | **Use** | Working apps go into your library, ready to use. If a build fails its checks, loompa says so plainly. |
 
-### Going live
+## A real example: the permit desk
 
-1. Add `sites/<domain>.yml` in `bagels-io/infra` (`deploy: deploy.sh`, `app: { port, pm2: loompa }`,
-   `gate: sso` or `none`), and set the same port in `ecosystem.config.cjs` / `deploy.sh`.
-2. In the site folder's `.env`: `APP_URL`, and `GATE=sso` plus `BAGELS_GATE_RESOLVE=127.0.0.1` for a
-   private app.
-3. Push to the deploy branch.
+Our demo follows a permit clerk at the (fictional) City of Kestrel Falls. For every building application, the clerk:
 
-Stack and the reasons for it: ~/code/switchboard/docs/STACK.md.
+1. opens it in the city's permit portal,
+2. looks up the parcel's zone and lot area in another system,
+3. checks the zoning code's limits,
+4. works out the lot coverage on a calculator,
+5. types the same letter listing what to fix,
+6. and marks the application as reviewed.
+
+That's three systems, one sum and a nearly identical letter, every single time. loompa sees the pattern and offers a **permit checker**: enter the application, and it runs the checks and drafts the letter. The clerk reviews it and sends it.
+
+This is the kind of work behind YC's [AI for City Hall](https://www.ycombinator.com/rfs#ai-for-city-hall) request: public servants spending hours on manual steps that software could do. (Everything in the demo is made up: the city, applicants, parcels and addresses.)
+
+## What's working today
+
+| | |
+|---|---|
+| ✅ **Mac app** | Native menu-bar app. Takes screenshots, pauses when you're away, sends them securely. [Released](https://github.com/bagels-io/loompa/releases/latest). |
+| ✅ **Activity timeline** | The web app shows every screenshot, with the time and an AI description of the work being done. Live at [loompa.bagels.io](https://loompa.bagels.io). |
+| ✅ **AI screen reading** | Each screenshot is described for about a third of a cent. |
+| 🚧 **Ideas** | Graded idea cards with a product spec for each. Built and tested; not live yet. |
+| 🚧 **Factory and app library** | Building, testing and publishing the approved apps. In progress. |
+
+## Under the hood
+
+loompa is two apps that talk to each other: a native Mac app and a web app.
+
+- **Mac app:** written in Swift. It captures every display, notes the front app and window title, skips the lock screen and idle time, and queues uploads when offline.
+- **Web app:** receives the screenshots and keeps each person's data private to them. AI reads every screenshot and returns structured descriptions, and a second AI step turns patterns across many screenshots into graded ideas and specs.
+- **Safety:**
+  - Text on screen is treated as data, never as instructions, so a screenshot can't steer the AI.
+  - Sensitive screens are flagged and kept out of idea-finding.
+  - An idea needs at least two real screenshots behind it, or it's dropped.
+- **Quality:** automated tests run on every change, on phone and desktop sizes, and every merge deploys automatically.
+
+## Privacy
+
+Screenshots are taken only after you allow them, and you can pause or disconnect at any time. Your screenshots are visible only to you. The apps loompa builds are meant to run in a sandbox, without access to your files or accounts. This is a hackathon prototype, not a finished security product.
+
+## The team
+
+<table>
+  <tr>
+    <td align="center"><img src="public/team/keith-mander.webp" width="110" alt="Keith Mander"><br><b>Keith Mander</b><br><a href="https://github.com/kmander">@kmander</a></td>
+    <td align="center"><img src="public/team/ryan-kaminsky.webp" width="110" alt="Ryan Kaminsky"><br><b>Ryan Kaminsky</b><br><a href="https://github.com/ryankaminsky">@ryankaminsky</a></td>
+    <td align="center"><img src="public/team/vishal-keshari.webp" width="110" alt="Vishal Keshari"><br><b>Vishal Keshari</b><br><a href="https://github.com/kesharibhai84">@kesharibhai84</a></td>
+    <td align="center"><img src="public/team/harshit-srivastava.webp" width="110" alt="Harshit Srivastava"><br><b>Harshit Srivastava</b><br><a href="https://github.com/HrxSrv">@HrxSrv</a></td>
+  </tr>
+</table>
+
+_Why "loompa"? Willy Wonka's factory is run by small, tireless workers who quietly make wonderful things. loompa is a team like that, building software for you while you work._
+
+---
+
+**Developers:** see [docs/DEVELOPING.md](docs/DEVELOPING.md) to run it, and [docs/product-brief.md](docs/product-brief.md) for the full brief.
