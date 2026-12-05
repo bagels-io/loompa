@@ -13,6 +13,9 @@ const schema = z
     // sso: bagels.io sign-in. key: a shared team link (TEAM_KEY, see src/server/team-key.ts). none: open.
     GATE: z.enum(["sso", "key", "none"]).default("none"),
     TEAM_KEY: z.string().default(""),
+    // AI descriptions of screenshots (src/server/analysis.ts). Off when there is no key.
+    ANTHROPIC_API_KEY: z.string().default(""),
+    ANALYSIS_MODEL: z.string().default("claude-opus-5-5"),
     BAGELS_GATE_RESOLVE: z.string().default(""),
     BAGELS_GATE_CHECK_URL: z.url().default("https://sso.bagels.io/gate/check"),
   })

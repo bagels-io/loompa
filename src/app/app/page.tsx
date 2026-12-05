@@ -1,59 +1,85 @@
-import { connection } from "next/server";
+import { after, connection } from "next/server";
 import { Suspense } from "react";
 import { ConnectMac, DisconnectMac } from "@/components/connect-mac";
-import { NoteForm } from "@/components/note-form";
+import { Glow, SiteHeader } from "@/components/site-header";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Timeline } from "@/components/timeline";
 import { Skeleton } from "@/components/ui/skeleton";
-import { site } from "@/lib/site";
+import { analysisEnabled, kickAnalysis, model } from "@/server/analysis";
+import { timeline } from "@/server/captures";
 import { listDevices } from "@/server/devices";
 import { env } from "@/server/env";
-import { listNotes } from "@/server/notes";
 import { currentUser } from "@/server/user";
 
-// Starter page: a working example of every layer (SQLite + migration, Zod-checked
-// API route, shadcn/ui, light and dark, phone-first). Replace it with the real app.
-export default function Home() {
+// The app: what loompa has seen on your Macs (screenshots, with what the AI saw in each),
+// and the Macs that send them.
+export default function AppHome() {
   return (
-    <main className="mx-auto grid max-w-2xl gap-6 px-4 py-6 pt-[max(1.5rem,env(safe-area-inset-top))] sm:py-10">
-      <header className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{site.name}</h1>
-          <p className="text-sm text-muted-foreground">{site.description}</p>
-        </div>
+    <div className="relative flex min-h-dvh flex-col">
+      <Glow />
+      <SiteHeader href="/app">
         <ThemeToggle />
-      </header>
-      <Card>
-        <CardHeader>
-          <CardTitle>Your Macs</CardTitle>
-          <CardDescription>
-            The Loompa Mac app takes a screenshot every few minutes while you work and sends it here.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4">
-          <Suspense fallback={<Skeleton className="h-16" />}>
-            <Devices />
+      </SiteHeader>
+
+      <main className="mx-auto grid w-full max-w-6xl flex-1 gap-8 px-4 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <section className="grid min-w-0 content-start gap-6" aria-labelledby="activity">
+          <div className="grid gap-1">
+            <h1 id="activity" className="text-3xl font-semibold tracking-tight sm:text-4xl">
+              Activity
+            </h1>
+            <p className="text-muted-foreground">What loompa has seen on your Mac, newest first.</p>
+          </div>
+          <Suspense fallback={<TimelineSkeleton />}>
+            <Activity />
           </Suspense>
-          <ConnectMac />
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Notes</CardTitle>
-          <CardDescription>
-            An example feature, kept in SQLite. Delete it (and <code>migrations/0001_init.sql</code>&apos;s table) when
-            you build the real thing.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4">
-          <NoteForm />
-          <Suspense fallback={<Skeleton className="h-16" />}>
-            <Notes />
-          </Suspense>
-        </CardContent>
-      </Card>
-    </main>
+        </section>
+
+        <aside className="order-first grid content-start gap-4 lg:sticky lg:top-4 lg:order-last lg:self-start">
+          <Panel title="Your Macs">
+            <Suspense fallback={<Skeleton className="h-14" />}>
+              <Devices />
+            </Suspense>
+            <ConnectMac />
+          </Panel>
+          <Panel title="AI">
+            <Suspense fallback={<Skeleton className="h-10" />}>
+              <AiStatus />
+            </Suspense>
+          </Panel>
+        </aside>
+      </main>
+    </div>
+  );
+}
+
+async function owner() {
+  return (await currentUser())?.email ?? (env().GATE !== "sso" ? "local" : null);
+}
+
+function Panel({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="grid gap-3 rounded-2xl border bg-card/70 p-4 shadow-xs backdrop-blur" aria-label={title}>
+      <h2 className="text-sm font-medium">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+async function Activity() {
+  await connection();
+  const email = await owner();
+  // Pick up anything not described yet (after a restart, or a key added later).
+  after(() => void kickAnalysis());
+  return <Timeline items={email ? timeline(email) : []} aiEnabled={analysisEnabled()} />;
+}
+
+function TimelineSkeleton() {
+  return (
+    <div className="grid gap-3">
+      {[0, 1, 2].map((i) => (
+        <Skeleton key={i} className="h-40 rounded-2xl" />
+      ))}
+    </div>
   );
 }
 
@@ -61,13 +87,16 @@ const when = (ms: number) => new Date(ms).toISOString().slice(0, 16).replace("T"
 
 async function Devices() {
   await connection();
-  const email = (await currentUser())?.email ?? (env().GATE !== "sso" ? "local" : null);
+  const email = await owner();
   const devices = email ? listDevices(email) : [];
   if (!devices.length) return <p className="text-sm text-muted-foreground">No Mac connected yet.</p>;
   return (
     <ul className="grid gap-2" aria-label="Macs">
       {devices.map((d) => (
-        <li key={d.id} className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm">
+        <li
+          key={d.id}
+          className="flex items-center justify-between gap-3 rounded-lg border bg-background/60 px-3 py-2 text-sm"
+        >
           <div className="min-w-0">
             <p className="font-medium">{d.name || "Mac"}</p>
             <p className="text-xs text-muted-foreground">
@@ -82,29 +111,19 @@ async function Devices() {
   );
 }
 
-async function Notes() {
+async function AiStatus() {
   await connection();
-  const [notes, user] = [listNotes(), await currentUser()];
-  if (!notes.length)
+  if (!analysisEnabled())
     return (
-      <Empty className="border">
-        <EmptyHeader>
-          <EmptyTitle>No notes yet</EmptyTitle>
-          <EmptyDescription>{user ? `Signed in as ${user.email}. ` : ""}Add the first one above.</EmptyDescription>
-        </EmptyHeader>
-      </Empty>
+      <p className="text-sm text-muted-foreground">
+        Off. Screenshots are kept but not described. Set <code className="font-mono text-xs">ANTHROPIC_API_KEY</code> to
+        turn it on.
+      </p>
     );
   return (
-    <ul className="grid gap-2" aria-label="Notes">
-      {notes.map((n) => (
-        <li key={n.id} className="rounded-lg border px-3 py-2 text-sm">
-          <p className="break-words whitespace-pre-wrap">{n.body}</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {n.author ? `${n.author} · ` : ""}
-            {new Date(n.created_at).toISOString().slice(0, 16).replace("T", " ")} UTC
-          </p>
-        </li>
-      ))}
-    </ul>
+    <p className="text-sm text-muted-foreground">
+      On. Each screenshot is sent to Claude (<span className="font-mono text-xs">{model()}</span>) to describe what
+      you&apos;re working on.
+    </p>
   );
 }
