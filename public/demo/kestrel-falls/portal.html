@@ -14,8 +14,8 @@
       </div>
       <nav>
         <a href="portal.html">Inbox</a>
-        <a href="parcels.html" target="parcels">Parcel Viewer</a>
-        <a href="code.html" target="code">Municipal Code</a>
+        <a href="parcels.html">Parcel Viewer</a>
+        <a href="code.html">Municipal Code</a>
         <span>Signed in: S. Ferreira (Permit Clerk)</span>
       </nav>
     </header>
@@ -86,7 +86,7 @@
             ${row("Applicant", esc(a.applicant))}
             ${row("Contact email", esc(a.email))}
             ${row("Site address", esc(a.address))}
-            ${row("Parcel number (APN)", `<a href="parcels.html#${a.parcel}" target="parcels">${a.parcel}</a>`)}
+            ${row("Parcel number (APN)", `<a href="parcels.html#${a.parcel}">${a.parcel}</a>`)}
             ${row("Description of work", esc(a.work))}
             ${row("Building height", `${a.height.toFixed(1)} m`)}
             ${row("Building footprint", `${a.footprint} m²`)}
