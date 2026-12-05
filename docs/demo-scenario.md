@@ -40,8 +40,9 @@ The loompa app serves them, so with it running (`npm run dev`) open:
 - http://localhost:3000/demo/kestrel-falls/parcels.html
 - http://localhost:3000/demo/kestrel-falls/code.html
 
-On the deployed site they're at the same paths, behind the same team login as the app. They're only
-reachable at those addresses: nothing in loompa links to them. Each page sets a window title such as
+On the deployed site they're at the same paths, and **public**: no sign-in, so loompa's server can read
+them when they're given as sources while finalizing an idea (`src/proxy.ts`). Nothing in them is private,
+and nothing in loompa links to them. Each page sets a window title such as
 `ePermits · BP-26-0142 · 52 Quarry Street`, so the Mac app's window-title metadata is informative.
 
 The answer key, [demo-answer-key.json](demo-answer-key.json), lists the right answer for every
