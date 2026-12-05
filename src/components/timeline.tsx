@@ -47,8 +47,8 @@ export function Timeline({ items, aiEnabled }: { items: TimelineItem[]; aiEnable
         <EmptyHeader>
           <EmptyTitle>No screenshots yet</EmptyTitle>
           <EmptyDescription>
-            Connect a Mac and keep working. Screenshots appear here every few minutes, each with a note on what you were
-            doing.
+            Connect a computer and keep working. Screenshots appear here every few minutes, each with a note on what you
+            were doing.
           </EmptyDescription>
         </EmptyHeader>
       </Empty>

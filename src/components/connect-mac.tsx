@@ -30,7 +30,7 @@ export function ConnectMac() {
       const res = await fetch("/api/devices", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name: "Mac" }),
+        body: JSON.stringify({ name: "Computer" }),
       });
       const data = (await res.json().catch(() => null)) as { token?: string; pair_url?: string; error?: string } | null;
       if (!res.ok || !data?.token || !data.pair_url) {
@@ -46,7 +46,7 @@ export function ConnectMac() {
   return (
     <div className="grid gap-2">
       <Button onClick={connect} disabled={pending} className="justify-self-start">
-        {pending ? "Connecting…" : "Connect a Mac"}
+        {pending ? "Connecting…" : "Connect a computer"}
       </Button>
       {token && (
         <div className="grid gap-2 text-sm">

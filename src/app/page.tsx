@@ -10,6 +10,9 @@ export default function Landing() {
     <div className="relative flex min-h-dvh flex-col overflow-hidden">
       <Glow />
       <SiteHeader>
+        <Link href="/team" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+          Team
+        </Link>
         <a href={site.repo} className={buttonVariants({ variant: "ghost", size: "sm" })}>
           <GitHubIcon className="size-4" />
           GitHub
