@@ -31,7 +31,7 @@ describe("screenshot analysis", () => {
   // env() is read once per process (each test file runs in its own), so set these first.
   const dir = mkdtempSync(path.join(os.tmpdir(), "loompa-analysis-"));
   process.env.DATA_DIR = dir;
-  process.env.ANTHROPIC_API_KEY = "test-key";
+  process.env.OPENAI_API_KEY = "test-key";
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
   let device: NonNullable<ReturnType<typeof deviceForToken>>;

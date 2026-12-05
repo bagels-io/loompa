@@ -14,8 +14,8 @@ const schema = z
     GATE: z.enum(["sso", "key", "none"]).default("none"),
     TEAM_KEY: z.string().default(""),
     // AI descriptions of screenshots (src/server/analysis.ts). Off when there is no key.
-    ANTHROPIC_API_KEY: z.string().default(""),
-    ANALYSIS_MODEL: z.string().default("claude-opus-5-5"),
+    OPENAI_API_KEY: z.string().default(""),
+    ANALYSIS_MODEL: z.string().default("gpt-5.4-mini"),
     BAGELS_GATE_RESOLVE: z.string().default(""),
     BAGELS_GATE_CHECK_URL: z.url().default("https://sso.bagels.io/gate/check"),
   })

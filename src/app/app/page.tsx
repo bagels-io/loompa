@@ -107,13 +107,13 @@ async function AiStatus() {
   if (!analysisEnabled())
     return (
       <p className="text-sm text-muted-foreground">
-        Off. Screenshots are kept but not described. Set <code className="font-mono text-xs">ANTHROPIC_API_KEY</code> to
+        Off. Screenshots are kept but not described. Set <code className="font-mono text-xs">OPENAI_API_KEY</code> to
         turn it on.
       </p>
     );
   return (
     <p className="text-sm text-muted-foreground">
-      On. Each screenshot is sent to Claude (<span className="font-mono text-xs">{model()}</span>) to describe what
+      On. Each screenshot is sent to OpenAI (<span className="font-mono text-xs">{model()}</span>) to describe what
       you&apos;re working on.
     </p>
   );
