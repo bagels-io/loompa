@@ -31,12 +31,27 @@ final class MenuController: NSObject, NSMenuDelegate {
         } else {
             button.image = watcher.busy ? MenuIcon.busy : MenuIcon.normal
         }
-        button.appearsDisabled = !watcher.connected || watcher.isPaused
+        // Dimmed only while paused: a dimmed icon is easy to miss, and a Mac that isn't connected
+        // yet is exactly when you need to find it.
+        button.appearsDisabled = watcher.connected && watcher.isPaused
     }
 
     // MARK: NSMenuDelegate
 
     func menuNeedsUpdate(_ menu: NSMenu) { rebuild() }
+
+    /// Opens the menu from outside the menu bar (the app opened again from Finder or the Dock):
+    /// under the icon when it is showing, else at the pointer, since a crowded menu bar or the
+    /// notch can hide it.
+    func showMenu() {
+        if let button = statusItem.button, let window = button.window,
+           window.occlusionState.contains(.visible), NSScreen.screens.contains(where: { $0.frame.intersects(window.frame) }) {
+            button.performClick(nil)
+        } else {
+            rebuild()
+            menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+        }
+    }
 
     private func rebuild() {
         menu.removeAllItems()
@@ -115,7 +130,7 @@ final class MenuController: NSObject, NSMenuDelegate {
 
     // MARK: dialogs
 
-    private func showConnect() {
+    func showConnect() {
         guard let (server, token) = Dialogs.askConnect(server: Settings.server ?? Settings.defaultServer) else { return }
         Task {
             do {
@@ -204,7 +219,7 @@ enum Dialogs {
         alert.informativeText = "In Loompa on the web, choose Connect a Mac: it opens this app and connects it. Or paste the server address and the device token here."
         let serverField = NSTextField(string: server)
         serverField.placeholderString = Settings.defaultServer
-        let tokenField = NSSecureTextField(string: "")
+        let tokenField = NSTextField(string: "") // not secure: a password field brings up password-manager autofill
         tokenField.placeholderString = "Device token (lmp_…)"
         for f in [serverField, tokenField] { f.translatesAutoresizingMaskIntoConstraints = false; f.widthAnchor.constraint(equalToConstant: 300).isActive = true }
         let stack = NSStackView(views: [serverField, tokenField])
