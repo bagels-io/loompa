@@ -23,21 +23,30 @@ accepted. For every application, the clerk:
 Three systems, one sum and a nearly identical letter, every time. That's the friction loompa should
 find.
 
-## The demo world (`demo/kestrel-falls/`)
+## The demo world (`public/demo/kestrel-falls/`)
 
-| File                  | What                                                                                    |
-| --------------------- | --------------------------------------------------------------------------------------- |
-| `portal.html`         | ePermits: the intake queue and each application. `?week=2` shows the held-back one.     |
-| `parcels.html`        | Parcel Viewer: search a parcel number, see its zone and lot area.                       |
-| `code.html`           | Title 17: required drawings, and one table of height and lot coverage limits per zone.  |
-| `letter-template.txt` | The clerk's letter template and item wording, to open in TextEdit.                      |
-| `data.js`             | All the data the pages show.                                                            |
-| `expected.json`       | The right answer for every application: each check, pass or fail, and the letter items. |
-| `viewer.js`           | Lets a tabbed viewer show the pages; does nothing when they're opened directly.         |
+| File                  | What                                                                                   |
+| --------------------- | -------------------------------------------------------------------------------------- |
+| `portal.html`         | ePermits: the intake queue and each application. `?week=2` shows the held-back one.    |
+| `parcels.html`        | Parcel Viewer: search a parcel number, see its zone and lot area.                      |
+| `code.html`           | Title 17: required drawings, and one table of height and lot coverage limits per zone. |
+| `letter-template.txt` | The clerk's letter template and item wording, to open in TextEdit.                     |
+| `data.js`             | All the data the pages show.                                                           |
+| `viewer.js`           | Lets a tabbed viewer show the pages; does nothing when they're opened directly.        |
 
-Open the pages straight from disk in Chrome or Safari (no server). Each page sets a window title such
-as `ePermits · BP-26-0142 · 52 Quarry Street`, so the Mac app's window-title metadata is informative.
-`expected.json` is our answer key: never show it on screen, and never give it to loompa's factory.
+The loompa app serves them, so with it running (`npm run dev`) open:
+
+- http://localhost:3000/demo/kestrel-falls/portal.html
+- http://localhost:3000/demo/kestrel-falls/parcels.html
+- http://localhost:3000/demo/kestrel-falls/code.html
+
+On the deployed site they're at the same paths, behind the same team login as the app. They're only
+reachable at those addresses: nothing in loompa links to them. Each page sets a window title such as
+`ePermits · BP-26-0142 · 52 Quarry Street`, so the Mac app's window-title metadata is informative.
+
+The answer key, [demo-answer-key.json](demo-answer-key.json), lists the right answer for every
+application: each check, pass or fail, and the letter items. It is kept out of `public/` so it is
+never served. Never show it on screen, and never give it to loompa's factory.
 
 ### The rules
 
@@ -65,7 +74,7 @@ case.
 ## Recording script (stage 1: capture)
 
 Set the Mac app to capture every 10 seconds. Close everything personal first. Have these open:
-Chrome with the three pages in separate tabs, Calculator, and TextEdit with `letter-template.txt`.
+Chrome with the three pages in separate tabs (the addresses above), Calculator, and TextEdit with `letter-template.txt`.
 
 For BP-26-0141, BP-26-0142 and BP-26-0143, in order, do the job by hand at a natural pace:
 
@@ -137,7 +146,7 @@ The Factory screen shows each step as it really happens:
    the letter wording, and "a value exactly at a limit passes".
 3. **Test cases from what was observed.** The clerk's own work is the answer key: the application
    screens are the inputs, and the letters the clerk typed are the expected outputs. loompa should
-   build its acceptance tests from those, not from `expected.json`.
+   build its acceptance tests from those, not from the answer key.
 4. **Generate** one self-contained HTML/JS app.
 5. **Validate:** it loads in the sandbox without errors, the observed test cases pass, and a security
    scan finds no network calls, `eval` or storage outside the app (the theme's "code review &
@@ -155,7 +164,7 @@ rules table visible and editable, because rules change.
 3. Enter BP-26-0157 (parcel KF-221-030: R-1, 410 m²; height 9.8 m; footprint 164 m²; all three
    drawings). Expect height to fail and coverage, exactly 40%, to pass. A parcel loompa never saw
    means the app needs a zone and lot area field the clerk can fill in when the parcel isn't known.
-4. Compare with `expected.json`, then mark the app as working. If anything is wrong, say so on stage
+4. Compare with the answer key, then mark the app as working. If anything is wrong, say so on stage
    and report it as a failed check rather than hiding it.
 
 ## Pitch hooks
