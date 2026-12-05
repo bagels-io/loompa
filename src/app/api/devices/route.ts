@@ -4,9 +4,9 @@ import { createDevice, listDevices } from "@/server/devices";
 import { env } from "@/server/env";
 import { currentUser } from "@/server/user";
 
-/** Whose devices: the signed-in user, or "local" when the app runs without the SSO gate. */
+/** Whose devices: the signed-in user, or "local" when the app runs without SSO (GATE=none or key). */
 async function owner() {
-  return (await currentUser())?.email ?? (env().GATE === "none" ? "local" : null);
+  return (await currentUser())?.email ?? (env().GATE !== "sso" ? "local" : null);
 }
 
 export async function GET() {

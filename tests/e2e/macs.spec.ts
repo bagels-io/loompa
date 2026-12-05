@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 // The Mac app's side of the web app: connect a Mac, send a screenshot as it, disconnect it.
 test("connect a Mac, receive a screenshot, disconnect", async ({ page, request }) => {
-  await page.goto("/");
+  await page.goto("/app");
   const macs = page.getByRole("list", { name: "Macs" });
   const before = (await macs.count()) ? await macs.getByRole("listitem").count() : 0;
 

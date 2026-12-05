@@ -3,16 +3,23 @@
 import path from "node:path";
 import { z } from "zod";
 
-const schema = z.object({
-  DATA_DIR: z.string().default(""),
-  APP_URL: z
-    .url()
-    .optional()
-    .or(z.literal("").transform(() => undefined)),
-  GATE: z.enum(["sso", "none"]).default("none"),
-  BAGELS_GATE_RESOLVE: z.string().default(""),
-  BAGELS_GATE_CHECK_URL: z.url().default("https://sso.bagels.io/gate/check"),
-});
+const schema = z
+  .object({
+    DATA_DIR: z.string().default(""),
+    APP_URL: z
+      .url()
+      .optional()
+      .or(z.literal("").transform(() => undefined)),
+    // sso: bagels.io sign-in. key: a shared team link (TEAM_KEY, see src/server/team-key.ts). none: open.
+    GATE: z.enum(["sso", "key", "none"]).default("none"),
+    TEAM_KEY: z.string().default(""),
+    BAGELS_GATE_RESOLVE: z.string().default(""),
+    BAGELS_GATE_CHECK_URL: z.url().default("https://sso.bagels.io/gate/check"),
+  })
+  .refine((e) => e.GATE !== "key" || e.TEAM_KEY.length >= 16, {
+    message: "GATE=key needs TEAM_KEY of at least 16 characters",
+    path: ["TEAM_KEY"],
+  });
 
 export type Env = z.infer<typeof schema>;
 
