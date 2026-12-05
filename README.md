@@ -37,20 +37,20 @@ npm run build && npm run test:e2e # Playwright at phone and desktop widths
 
 ### What is where
 
-| Path                                                  | What                                                                                       |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `src/app/`                                            | Pages and API routes (Next.js App Router). `up/` is the health check deploy.sh uses.       |
-| `src/components/ui/`                                  | shadcn/ui components, copied in. Add more: `npx shadcn@latest add <name>`.                 |
-| `src/server/db.ts`                                    | SQLite (node:sqlite): `all`, `get`, `run`, plain SQL.                                      |
-| `migrations/`                                         | Numbered SQL files, applied in order on first use; `PRAGMA user_version` records the last. |
-| `src/server/env.ts`                                   | Environment variables, checked with Zod. The list is in `.env.example`.                    |
-| `src/proxy.ts`, `src/server/gate.ts`                  | Optional bagels.io SSO login (`GATE=sso`); `src/server/user.ts` says who is signed in.     |
-| `src/server/notes.ts`, `src/components/note-form.tsx` | The example feature on the starter page. Replace it.                                       |
-| `mac/`                                                | The Mac menu-bar app that sends screenshots (Swift; see `mac/README.md`).                  |
-| `src/server/devices.ts`, `src/server/captures.ts`     | Device tokens and screenshot storage (`DATA_DIR/captures`); routes in `src/app/api/`.      |
-| `demo/kestrel-falls/`, `docs/demo-scenario.md`        | The demo: a made-up city permit desk to record, and what each loompa stage should produce. |
-| `tests/unit/`, `tests/e2e/`                           | Vitest and Playwright.                                                                     |
-| `deploy.sh`, `ecosystem.config.cjs`                   | Production: deploy.bagels.io runs deploy.sh on push; PM2 runs the app.                     |
+| Path                                                  | What                                                                                                                                     |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/`                                            | Pages and API routes (Next.js App Router). `up/` is the health check deploy.sh uses.                                                     |
+| `src/components/ui/`                                  | shadcn/ui components, copied in. Add more: `npx shadcn@latest add <name>`.                                                               |
+| `src/server/db.ts`                                    | SQLite (node:sqlite): `all`, `get`, `run`, plain SQL.                                                                                    |
+| `migrations/`                                         | Numbered SQL files, applied in order on first use; `PRAGMA user_version` records the last.                                               |
+| `src/server/env.ts`                                   | Environment variables, checked with Zod. The list is in `.env.example`.                                                                  |
+| `src/proxy.ts`, `src/server/gate.ts`                  | Optional bagels.io SSO login (`GATE=sso`); `src/server/user.ts` says who is signed in.                                                   |
+| `src/server/notes.ts`, `src/components/note-form.tsx` | The example feature on the starter page. Replace it.                                                                                     |
+| `mac/`                                                | The Mac menu-bar app that sends screenshots (Swift; see `mac/README.md`).                                                                |
+| `src/server/devices.ts`, `src/server/captures.ts`     | Device tokens and screenshot storage (`DATA_DIR/captures`); routes in `src/app/api/`.                                                    |
+| `public/demo/kestrel-falls/`, `docs/demo-scenario.md` | The demo: a made-up city permit desk to record (served at `/demo/kestrel-falls/portal.html`), and what each loompa stage should produce. |
+| `tests/unit/`, `tests/e2e/`                           | Vitest and Playwright.                                                                                                                   |
+| `deploy.sh`, `ecosystem.config.cjs`                   | Production: deploy.bagels.io runs deploy.sh on push; PM2 runs the app.                                                                   |
 
 ### Going live
 

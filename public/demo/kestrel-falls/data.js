@@ -1,6 +1,6 @@
 // The fictional City of Kestrel Falls: its zoning code, parcel records and permit applications.
-// Everything here is made up. The three pages in this folder read it; open them straight from
-// disk (file://), no server needed. Expected results for each application are in expected.json.
+// Everything here is made up. The three pages in this folder read it; the loompa app serves them
+// at /demo/kestrel-falls/. The answer key is docs/demo-answer-key.json, kept out of public/.
 window.KF = {
   code: {
     // §17.20.030: how tall and how big a building may be in each district.
