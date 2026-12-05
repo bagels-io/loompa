@@ -29,8 +29,7 @@ export default function Landing() {
 
       <main className="flex flex-1 flex-col items-center justify-center gap-16 px-5 pt-6 pb-[max(4rem,env(safe-area-inset-bottom))]">
         <div className="grid max-w-5xl items-center justify-items-center gap-8 text-center md:grid-cols-[auto_1fr] md:justify-items-start md:gap-14 md:text-left">
-          {/* The icon unwraps once, then stays open (see .unwrap-icon in globals.css). */}
-          <link rel="preload" as="image" href="/landing/unwrap-frames.webp" fetchPriority="high" />
+          {/* The icon unwraps once, then stays open. */}
           <UnwrapIcon
             label={`${site.name} app icon: a document with a table and a chart, unwrapping from gold foil`}
             className="size-36 shrink-0 drop-shadow-xl sm:size-44 md:size-64"
