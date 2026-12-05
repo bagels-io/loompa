@@ -93,7 +93,13 @@
           notice listing each item to correct and the section that requires it. The applicant has 30 days to resubmit.</p>
         </section>`;
 
-      if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+      const jump = () => location.hash && document.querySelector(location.hash)?.scrollIntoView();
+      jump();
+      window.addEventListener("hashchange", () => {
+        jump();
+        // Inside the demo viewer (a page that shows these pages as tabs), bring this tab forward.
+        if (parent !== window) parent.postMessage({ kfShow: "code" }, "*");
+      });
     </script>
   </body>
 </html>

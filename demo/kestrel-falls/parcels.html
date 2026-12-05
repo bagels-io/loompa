@@ -80,7 +80,11 @@
         document.getElementById("q").value = q;
         show(q);
       }
-      window.addEventListener("hashchange", fromHash);
+      window.addEventListener("hashchange", () => {
+        fromHash();
+        // Inside the demo viewer (a page that shows these pages as tabs), bring this tab forward.
+        if (parent !== window) parent.postMessage({ kfShow: "parcels" }, "*");
+      });
       fromHash();
     </script>
   </body>

@@ -45,7 +45,11 @@
       // Which applications show: batch 1 (the recording) by default, batch 2 with ?week=2.
       const week = new URLSearchParams(location.search).get("week") === "2" ? 2 : 1;
       const apps = KF.applications.filter((a) => a.batch === week);
-      const decisions = JSON.parse(localStorage.getItem("kf-decisions") || "{}");
+      // Decisions are kept in this browser only; where storage is blocked they last until reload.
+      let decisions = {};
+      try {
+        decisions = JSON.parse(localStorage.getItem("kf-decisions") || "{}");
+      } catch {}
       const esc = (s) =>
         String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
       const m = (n) => `${n.toFixed(1)} m`;
@@ -107,7 +111,9 @@
           const picked = document.querySelector('input[name="d"]:checked');
           if (!picked) return;
           decisions[a.id] = picked.value;
-          localStorage.setItem("kf-decisions", JSON.stringify(decisions));
+          try {
+            localStorage.setItem("kf-decisions", JSON.stringify(decisions));
+          } catch {}
           document.getElementById("saved").textContent = "Decision recorded.";
           renderInbox(a.id);
         };
