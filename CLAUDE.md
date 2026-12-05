@@ -2,8 +2,9 @@
 
 @AGENTS.md
 
-Read BRIEF.md first: it is the handoff brief from the session that created this
-project (what we're building and which decisions are already made).
+Read docs/product-brief.md first: the full product brief (concept, end-to-end flow, data
+contracts, privacy rules, scope and demo plan). BRIEF.md is the short handoff from the session that
+created this project.
 
 Built on the bagels default stack (~/code/switchboard/docs/STACK.md). README.md says what is where.
 

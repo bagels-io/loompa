@@ -7,3 +7,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## What this app is
+
+Read `docs/product-brief.md` before starting work: it is the full product brief (concept, end-to-end flow, shared data contracts, privacy and security rules, scope and demo plan).
