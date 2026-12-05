@@ -5,8 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { FactoryPanel } from "@/components/factory-panel";
 import { IdeasPanel } from "@/components/ideas-panel";
 import { listBuilds } from "@/server/builds";
-import { repetitiveWork } from "@/server/captures";
-import { discoveryState } from "@/server/discovery";
+import { discoveryState, newSignals } from "@/server/discovery";
 import { env } from "@/server/env";
 import { currentUser } from "@/server/user";
 
@@ -33,7 +32,7 @@ export default function Ideas() {
       <div className="grid gap-8 lg:grid-cols-2">
         <section className="grid content-start gap-3" aria-labelledby="signals">
           <h2 id="signals" className="text-lg font-semibold tracking-tight">
-            Repetitive work seen so far
+            Repetitive work
           </h2>
           <Suspense fallback={<Skeleton className="h-32 rounded-2xl" />}>
             <Signals />
@@ -68,35 +67,70 @@ async function Factory() {
   return <FactoryPanel initial={email ? listBuilds(email) : []} />;
 }
 
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+// What loompa has understood (the patterns from the latest look) and what has come in since, grouped
+// by app. The Ideas panel refreshes this page when a look finishes.
 async function Signals() {
   await connection();
   const email = (await currentUser())?.email ?? (env().GATE !== "sso" ? "local" : null);
-  const { total, recent } = email ? repetitiveWork(email) : { total: 0, recent: [] };
-  if (!total)
+  if (!email) return null;
+  const { patterns, run } = discoveryState(email);
+  const fresh = newSignals(email);
+  const lastDone = run?.status === "done" ? run : null;
+  if (!patterns.length && !fresh.total)
     return (
       <p className="rounded-2xl border bg-card/70 p-4 text-sm text-muted-foreground backdrop-blur">
         None yet. Screenshots the AI marks as repetitive on the Activity tab show up here.
       </p>
     );
   return (
-    <div className="grid gap-2 rounded-2xl border bg-card/70 p-4 shadow-xs backdrop-blur">
-      <p className="text-sm text-muted-foreground">
-        {total} screenshot{total === 1 ? "" : "s"} looked like repetitive work. The latest:
-      </p>
-      <ul className="grid gap-2" aria-label="Repetitive work">
-        {recent.map((r) => (
-          <li key={r.id} className="flex items-start gap-2 text-sm">
-            <Repeat className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-            <span className="min-w-0">
-              <span className="font-medium">{r.title}</span>
-              <span className="text-muted-foreground">
-                {" "}
-                · {r.app} · <span className="font-mono text-xs">{time(r.captured_at)}</span>
-              </span>
-            </span>
-          </li>
-        ))}
-      </ul>
+    <div className="grid gap-4 rounded-2xl border bg-card/70 p-4 shadow-xs backdrop-blur">
+      {patterns.length > 0 && (
+        <div className="grid gap-2">
+          <p className="text-sm text-muted-foreground">
+            From the last look{lastDone?.finished_at ? ` (${time(lastDone.finished_at)})` : ""}:
+          </p>
+          <ul className="grid gap-3" aria-label="Patterns">
+            {patterns.map((p) => (
+              <li key={p.id} className="flex items-start gap-2 text-sm">
+                <Repeat className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                <span className="grid min-w-0 gap-0.5">
+                  <span>
+                    <span className="font-medium">{p.name}</span>
+                    <span className="text-muted-foreground">
+                      {" "}
+                      · {p.times_seen === 1 ? "seen once" : `seen ${p.times_seen} times`}
+                      {p.apps.length ? ` · ${p.apps.join(", ")}` : ""}
+                    </span>
+                  </span>
+                  <span className="text-muted-foreground">{p.summary}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {fresh.total > 0 && (
+        <div className="grid gap-2">
+          <p className="text-sm text-muted-foreground">
+            {fresh.since === null
+              ? `${plural(fresh.total, "screenshot")} from the last 7 days looked like repetitive work:`
+              : `Since then, ${plural(fresh.total, "more screenshot")} looked like repetitive work:`}
+          </p>
+          <ul className="grid gap-2" aria-label="Repetitive screenshots by app">
+            {fresh.groups.map((g) => (
+              <li key={`${g.app}|${g.category}`} className="flex items-baseline justify-between gap-3 text-sm">
+                <span className="min-w-0">
+                  <span className="font-medium">{g.app || "Unknown app"}</span>
+                  <span className="text-muted-foreground"> · {g.category}</span>
+                </span>
+                <span className="shrink-0 font-mono text-xs text-muted-foreground">{g.count}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

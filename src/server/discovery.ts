@@ -20,6 +20,8 @@ export const MAX_SCREENSHOTS = 300;
 export const MAX_IMAGES = 10;
 /** A gap this long between screenshots starts a new session. */
 export const SESSION_GAP_MS = 10 * 60_000;
+/** A run suggests at most this many apps, weaker ones included, best first. */
+export const MAX_IDEAS = 5;
 const WEEKS_PER_MONTH = 4.33;
 /** A run still "running" after this long died with its process: it is marked failed. */
 const STALE_MS = 10 * 60_000;
@@ -168,7 +170,9 @@ export const Found = z.object({
         prd: z.string().describe(PRD_GUIDE()),
       }),
     )
-    .describe("App ideas, best first. Only for patterns where a small app would clearly save time"),
+    .describe(
+      "Up to 5 app ideas, best first: the clear wins, then weaker ones (seen only twice, or a smaller saving) with low confidence",
+    ),
 });
 export type Found = z.infer<typeof Found>;
 
@@ -186,7 +190,7 @@ function PRD_GUIDE() {
 
 const SYSTEM = `You are loompa's product discovery agent. loompa watches a person's Mac (with their consent) and builds small apps that remove repetitive work. You get descriptions of the person's recent screenshots, grouped into sessions, and sometimes some of the screenshots themselves.
 
-Find work the person did more than once: the same sequence of apps, the same kind of record or document, the same calculation or the same text typed again. Group the screenshots that show each time it happened. Then propose an app for each pattern where a small, self-contained web app would clearly save time or remove steps. Prefer removing work over automating it as it is. Be honest: if nothing repeats, return no patterns and no ideas.
+Find work the person did more than once: the same sequence of apps, the same kind of record or document, the same calculation or the same text typed again. Group the screenshots that show each time it happened. Then propose apps: up to 5, best first. Start with patterns where a small, self-contained web app would clearly save time or remove steps; then add weaker candidates (work seen only twice, a smaller saving) marked low confidence, so the person can choose. Don't pad the list with ideas that wouldn't help. Prefer removing work over automating it as it is. Be honest: if nothing repeats, return no patterns and no ideas.
 
 Estimates: minutes_saved is per time the work is done and can't be more than the time it takes now. times_per_week is usually a guess; say in the assumptions what was seen (how many times, over how long) and what is assumed.
 
@@ -402,7 +406,7 @@ function save(email: string, runId: number, found: Found, shots: Shot[]) {
       patternIds.set(p.key, { id: Number(res.lastInsertRowid), avg: minutes / occurrences.length });
     }
 
-    for (const i of found.ideas) {
+    for (const i of found.ideas.slice(0, MAX_IDEAS)) {
       const pattern = patternIds.get(i.pattern_key);
       const prd = i.prd.trim();
       if (!pattern || !i.name.trim() || prd.length < 20) continue;
@@ -527,7 +531,14 @@ function toIdea(r: IdeaRow): Idea {
   };
 }
 
-export type DiscoveryState = { enabled: boolean; run: Run | null; ideas: Idea[]; patterns: Pattern[] };
+export type DiscoveryState = {
+  enabled: boolean;
+  run: Run | null;
+  ideas: Idea[];
+  /** Dismissed ideas, newest first, so they can be restored. */
+  dismissed: Idea[];
+  patterns: Pattern[];
+};
 
 /** What the Ideas tab shows: the latest run, ideas still to decide and approved ones, and the patterns found. */
 export function discoveryState(email: string): DiscoveryState {
@@ -546,7 +557,36 @@ export function discoveryState(email: string): DiscoveryState {
         toPattern,
       )
     : [];
-  return { enabled: env().OPENAI_API_KEY !== "", run: latest, ideas, patterns };
+  const dismissed = all<IdeaRow>(
+    "SELECT * FROM ideas WHERE user_email = ? AND status = 'dismissed' ORDER BY updated_at DESC, id DESC LIMIT 30",
+    email,
+  ).map(toIdea);
+  return { enabled: env().OPENAI_API_KEY !== "", run: latest, ideas, dismissed, patterns };
+}
+
+export type SignalGroup = { app: string; category: string; count: number; latest: number };
+export type Signals = { since: number | null; total: number; groups: SignalGroup[] };
+
+/**
+ * Screenshots marked repetitive that the latest finished run hasn't read (all of the last week before
+ * the first run), grouped by app and category. Sensitive ones are left out, as they are from runs.
+ */
+export function newSignals(email: string, now = Date.now()): Signals {
+  const last = get<{ started_at: number }>(
+    "SELECT started_at FROM discovery_runs WHERE user_email = ? AND status = 'done' ORDER BY id DESC LIMIT 1",
+    email,
+  );
+  const from = Math.max(last?.started_at ?? 0, now - WINDOW_DAYS * 86_400_000);
+  const groups = all<SignalGroup>(
+    `SELECT MIN(a.app) AS app, a.category, COUNT(*) AS count, MAX(c.captured_at) AS latest
+       FROM captures c JOIN capture_analyses a ON a.capture_id = c.id
+      WHERE c.user_email = ? AND a.status = 'done' AND a.repetitive = 1 AND a.sensitive = 0 AND c.captured_at > ?
+      GROUP BY lower(trim(a.app)), a.category
+      ORDER BY count DESC, latest DESC`,
+    email,
+    from,
+  );
+  return { since: last?.started_at ?? null, total: groups.reduce((n, g) => n + g.count, 0), groups };
 }
 
 export class IdeaError extends Error {}
@@ -569,4 +609,33 @@ export function dismissIdea(email: string, id: number): Idea {
   if (r.status === "approved") throw new IdeaError("This idea is already approved");
   run("UPDATE ideas SET status = 'dismissed', updated_at = ? WHERE id = ?", Date.now(), id);
   return toIdea(get<IdeaRow>("SELECT * FROM ideas WHERE id = ?", id)!);
+}
+
+/** Brings a dismissed idea back: it is shown again, and later runs no longer avoid it. */
+export function restoreIdea(email: string, id: number): Idea {
+  const r = get<IdeaRow>("SELECT * FROM ideas WHERE id = ? AND user_email = ?", id, email);
+  if (!r) throw new IdeaError("No such idea");
+  if (r.status === "dismissed")
+    run("UPDATE ideas SET status = 'new', updated_at = ? WHERE id = ?", Date.now(), id);
+  return toIdea(get<IdeaRow>("SELECT * FROM ideas WHERE id = ?", id)!);
+}
+
+/**
+ * Starts over: deletes the user's runs, patterns and ideas (approved ones too). Builds and apps the
+ * factory made stay. Refused while a run is going.
+ */
+export function resetDiscovery(email: string, now = Date.now()) {
+  const current = latestRun(email);
+  if (current?.status === "running" && now - current.started_at < STALE_MS)
+    throw new IdeaError("Wait for the current look to finish");
+  db().exec("BEGIN");
+  try {
+    run("DELETE FROM ideas WHERE user_email = ?", email);
+    run("DELETE FROM patterns WHERE user_email = ?", email);
+    run("DELETE FROM discovery_runs WHERE user_email = ?", email);
+    db().exec("COMMIT");
+  } catch (err) {
+    db().exec("ROLLBACK");
+    throw err;
+  }
 }

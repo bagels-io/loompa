@@ -32,7 +32,7 @@ function seed() {
   db.close();
 }
 
-test("the Ideas tab shows an idea and can dismiss it", async ({ page }) => {
+test("the Ideas tab shows an idea, dismisses, restores and resets", async ({ page }) => {
   await page.goto("/app/ideas"); // opens the database, so its tables exist
   seed();
   await page.reload();
@@ -45,11 +45,26 @@ test("the Ideas tab shows an idea and can dismiss it", async ({ page }) => {
   await expect(card.getByText("Could save about 3.6 h a month")).toBeVisible();
   await expect(card.getByText("Seen 3 times, about 6 min each")).toBeVisible();
 
+  // The run's pattern shows under "Repetitive work".
+  await expect(page.getByRole("list", { name: "Patterns" }).getByText("Permit intake check")).toBeVisible();
+
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 
+  // Dismiss hides it; it can come back from the Dismissed list.
   await card.getByRole("button", { name: "Dismiss" }).click();
   await expect(card).toHaveCount(0);
+  await page.reload();
+  const dismissed = page.getByText(/^Dismissed \(\d+\)$/);
+  await dismissed.click();
+  await page.getByRole("list", { name: "Dismissed ideas" }).getByRole("button", { name: "Restore" }).first().click();
+  await expect(card).toBeVisible();
+
+  // Reset clears everything, after asking.
+  await page.getByRole("button", { name: "Reset" }).click();
+  await page.getByRole("button", { name: "Clear ideas" }).click();
+  await expect(card).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "Patterns" })).toHaveCount(0);
   await page.reload();
   await expect(page.getByText("Permit checker")).toHaveCount(0);
 });

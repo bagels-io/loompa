@@ -1,6 +1,6 @@
 import { after, connection } from "next/server";
 import { z } from "zod";
-import { discoveryState, runDiscovery, startDiscovery } from "@/server/discovery";
+import { discoveryState, IdeaError, resetDiscovery, runDiscovery, startDiscovery } from "@/server/discovery";
 import { ownerEmail } from "@/server/user";
 
 const noStore = { "cache-control": "private, no-store" };
@@ -29,4 +29,18 @@ export async function POST(req: Request) {
   const { run, started } = startDiscovery(email, body.data.with_images);
   if (started) after(() => runDiscovery(run.id));
   return Response.json(discoveryState(email), { status: started ? 202 : 200, headers: noStore });
+}
+
+// "Reset": deletes the user's runs, patterns and ideas, to start over. Builds and apps stay.
+export async function DELETE() {
+  await connection();
+  const email = await ownerEmail();
+  if (!email) return Response.json({ error: "Not signed in" }, { status: 401 });
+  try {
+    resetDiscovery(email);
+  } catch (err) {
+    if (err instanceof IdeaError) return Response.json({ error: err.message }, { status: 409 });
+    throw err;
+  }
+  return Response.json(discoveryState(email), { headers: noStore });
 }

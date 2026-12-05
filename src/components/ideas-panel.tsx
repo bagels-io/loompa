@@ -1,13 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Check, Clock, Loader2, Sparkles, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { Check, Clock, Loader2, RotateCcw, Sparkles, Undo2, X } from "lucide-react";
+import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { GRADES, Grade, type GradeKind } from "@/components/grade-icons";
 import { confidenceGrade, effortGrade, impactGrade, isQuickWin, rank } from "@/lib/grades";
-import type { DiscoveryState, Idea, Pattern } from "@/server/discovery";
+import type { DiscoveryState, Idea } from "@/server/discovery";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const ago = (ms: number) => {
@@ -23,8 +34,17 @@ export function IdeasPanel({ initial }: { initial: DiscoveryState }) {
   const [state, setState] = useState(initial);
   const [withImages, setWithImages] = useState(false);
   const [error, setError] = useState("");
-  const [pending, setPending] = useState<number | "run" | null>(null);
+  const [pending, setPending] = useState<number | "run" | "reset" | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
   const running = state.run?.status === "running";
+  const router = useRouter();
+  const wasRunning = useRef(running);
+
+  // When a look finishes, refresh the page so "Repetitive work" shows its patterns.
+  useEffect(() => {
+    if (wasRunning.current && !running) router.refresh();
+    wasRunning.current = running;
+  }, [running, router]);
 
   useEffect(() => {
     if (!running) return;
@@ -62,7 +82,7 @@ export function IdeasPanel({ initial }: { initial: DiscoveryState }) {
     }
   }
 
-  async function decide(idea: Idea, action: "approve" | "dismiss") {
+  async function decide(idea: Idea, action: "approve" | "dismiss" | "restore") {
     setError("");
     setPending(idea.id);
     try {
@@ -77,18 +97,46 @@ export function IdeasPanel({ initial }: { initial: DiscoveryState }) {
         return;
       }
       const updated = data.idea;
-      setState((s) => ({
-        ...s,
-        ideas:
-          updated.status === "dismissed"
-            ? s.ideas.filter((i) => i.id !== updated.id)
-            : s.ideas.map((i) => (i.id === updated.id ? updated : i)),
-      }));
+      setState((s) => {
+        const ideas = s.ideas.filter((i) => i.id !== updated.id);
+        const dismissed = s.dismissed.filter((i) => i.id !== updated.id);
+        if (updated.status === "dismissed") return { ...s, ideas, dismissed: [updated, ...dismissed] };
+        const at = s.ideas.findIndex((i) => i.id === updated.id);
+        return {
+          ...s,
+          ideas: at >= 0 ? s.ideas.map((i) => (i.id === updated.id ? updated : i)) : [updated, ...ideas],
+          dismissed,
+        };
+      });
       if (action === "approve") window.dispatchEvent(new Event("loompa:builds-changed"));
+      if (action === "dismiss")
+        toast(`Dismissed ${updated.name}`, {
+          action: { label: "Undo", onClick: () => void decide(updated, "restore") },
+        });
     } catch {
       setError("Couldn't reach loompa. Try again.");
     } finally {
       setPending(null);
+    }
+  }
+
+  async function reset() {
+    setError("");
+    setPending("reset");
+    try {
+      const res = await fetch("/api/discovery", { method: "DELETE" });
+      const data = await res.json();
+      if (!res.ok) setError(data.error ?? "That didn't work. Try again.");
+      else {
+        setState(data as DiscoveryState);
+        router.refresh();
+        toast("Ideas cleared");
+      }
+    } catch {
+      setError("Couldn't reach loompa. Try again.");
+    } finally {
+      setPending(null);
+      setConfirmReset(false);
     }
   }
 
@@ -114,6 +162,17 @@ export function IdeasPanel({ initial }: { initial: DiscoveryState }) {
             />
             Also send screenshots (up to 10)
           </label>
+          {(run || state.dismissed.length > 0) && (
+            <Button
+              variant="ghost"
+              className="ml-auto min-h-11 text-muted-foreground"
+              onClick={() => setConfirmReset(true)}
+              disabled={running || pending === "reset"}
+            >
+              <RotateCcw aria-hidden />
+              Reset
+            </Button>
+          )}
         </div>
         <p className="text-sm text-muted-foreground" aria-live="polite">
           {!state.enabled
@@ -150,12 +209,58 @@ export function IdeasPanel({ initial }: { initial: DiscoveryState }) {
         run?.status === "done" &&
         run.screenshots > 0 && (
           <p className="rounded-2xl border bg-card/70 p-4 text-sm text-muted-foreground backdrop-blur">
-            No ideas this time. Nothing repeated clearly enough to be worth an app.
+            {run.ideas
+              ? "Nothing left to decide from the last look. Dismissed ideas are below; look again for new ones."
+              : "No ideas this time. Nothing repeated clearly enough to be worth an app."}
           </p>
         )
       )}
 
-      {state.patterns.length > 0 && <Patterns patterns={state.patterns} />}
+      {state.dismissed.length > 0 && (
+        <details className="rounded-2xl border bg-card/70 p-4 text-sm shadow-xs backdrop-blur">
+          <summary className="min-h-11 cursor-pointer content-center font-medium">
+            Dismissed ({state.dismissed.length})
+          </summary>
+          <p className="text-muted-foreground">Runs don&apos;t suggest these again. Restore one to bring it back.</p>
+          <ul className="mt-2 grid gap-1" aria-label="Dismissed ideas">
+            {state.dismissed.map((idea) => (
+              <li key={idea.id} className="flex items-center justify-between gap-3">
+                <span className="min-w-0">
+                  <span className="font-medium">{idea.name}</span>
+                  <span className="text-muted-foreground"> · {idea.blurb}</span>
+                </span>
+                <Button
+                  variant="outline"
+                  className="min-h-11 shrink-0"
+                  onClick={() => decide(idea, "restore")}
+                  disabled={pending === idea.id}
+                >
+                  <Undo2 aria-hidden />
+                  Restore
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      <AlertDialog open={confirmReset} onOpenChange={(open) => !open && pending !== "reset" && setConfirmReset(false)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Clear all ideas?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Every idea (approved and dismissed ones too), the patterns found and the record of past looks are
+              deleted, so the next look starts fresh. Apps the factory has built, and builds in progress, stay.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={pending === "reset"}>Keep</AlertDialogCancel>
+            <Button variant="destructive" disabled={pending === "reset"} onClick={reset}>
+              {pending === "reset" ? "Clearing…" : "Clear ideas"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
@@ -283,30 +388,6 @@ function IdeaCard({
         </div>
       )}
     </li>
-  );
-}
-
-function Patterns({ patterns }: { patterns: Pattern[] }) {
-  return (
-    <details className="rounded-2xl border bg-card/70 p-4 text-sm shadow-xs backdrop-blur">
-      <summary className="min-h-11 cursor-pointer content-center font-medium">
-        Patterns seen ({patterns.length})
-      </summary>
-      <ul className="mt-2 grid gap-3">
-        {patterns.map((p) => (
-          <li key={p.id} className="grid gap-0.5">
-            <p className="font-medium">
-              {p.name}{" "}
-              <span className="font-normal text-muted-foreground">
-                · {p.times_seen === 1 ? "once" : `${p.times_seen} times`} · {p.apps.join(", ")}
-              </span>
-            </p>
-            <p className="text-muted-foreground">{p.summary}</p>
-            {p.steps.length > 0 && <p className="text-xs text-muted-foreground">{p.steps.join(" → ")}</p>}
-          </li>
-        ))}
-      </ul>
-    </details>
   );
 }
 
