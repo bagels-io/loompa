@@ -1,0 +1,25 @@
+# dependencies
+/node_modules
+
+# next.js
+/.next/
+/out/
+next-env.d.ts
+*.tsbuildinfo
+
+# tests
+/coverage
+/playwright-report/
+/test-results/
+
+# the SQLite database and anything else the app writes at runtime
+/data/
+
+# env files: never commit secrets (.env.example is the documented list)
+.env*
+!.env.example
+
+# misc
+.DS_Store
+*.pem
+npm-debug.log*
