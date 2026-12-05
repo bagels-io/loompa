@@ -11,7 +11,7 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 export const metadata: Metadata = {
   title: site.name,
   description: site.description,
-  icons: { icon: { url: "/favicon.svg", type: "image/svg+xml" } },
+  icons: { icon: { url: "/favicon.png", type: "image/png" }, apple: "/apple-icon.png" },
 };
 
 export const viewport: Viewport = {

@@ -74,5 +74,5 @@ function teamKeyGate(req: NextRequest, headers: Headers) {
 
 export const config = {
   // Static assets, the landing page's icon and the health check (deploy.sh calls /up) skip the gate.
-  matcher: ["/((?!_next/static|_next/image|favicon.svg|icon.png|up$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.png|apple-icon.png|icon.png|up$).*)"],
 };

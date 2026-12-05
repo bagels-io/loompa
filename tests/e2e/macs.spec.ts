@@ -33,7 +33,11 @@ test("connect a Mac, receive a screenshot, disconnect", async ({ page, request }
   await expect(macs.getByRole("listitem")).toHaveCount(before + 1);
   await expect(macs.getByRole("listitem").first()).toContainText("1 screenshot ·");
   // It shows on the timeline (tests run without an API key, so it isn't described).
-  const shot = page.getByRole("list", { name: /^Screenshots/ }).first().getByRole("listitem").first();
+  const shot = page
+    .getByRole("list", { name: /^Screenshots/ })
+    .first()
+    .getByRole("listitem")
+    .first();
   await expect(shot).toContainText("Test");
   await expect(shot).toContainText("AI descriptions are off.");
   const img = await request.get(`/api/captures/${(await (await send()).json()).id}/image`);
