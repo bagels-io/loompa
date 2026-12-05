@@ -5,8 +5,8 @@
 <h1 align="center">loompa</h1>
 
 <p align="center">
-  <strong>Your work is the prompt.</strong><br>
-  If you can do it twice, loompa can build it once.
+  <strong>See how the work really gets done.</strong><br>
+  User research that runs itself: evidence instead of anecdotes, and a spec ready to build.
 </p>
 
 <p align="center">
@@ -19,11 +19,11 @@
 
 ## The idea in 30 seconds
 
-Everyone has tasks they repeat all day: copying the same details between systems, checking the same rules, typing the same email. A small app could take most of them over, but nobody stops mid-task to think "I should build software for this".
+Organisations rarely see how their people actually spend their time. Requirements start with interviews and user research: slow, a sample, from memory, and about the problem people *think* they have. Meanwhile staff copy the same details between systems, check the same rules and type the same letter all day.
 
-**loompa notices for you.** It watches how you work (with your permission), spots the repetitive parts and suggests a small app for each one. Say yes, answer a couple of questions, and loompa builds it, tests it and adds it to your own app library.
+**loompa shows what the work really is.** With consent, it watches the work as it happens (sensitive screens are left out), groups it into repeated patterns with the evidence, how often and how long, and proposes the small app each pattern points to, with its time saved and confidence. Approve one, confirm a few pre-filled answers, and loompa writes the spec from the team's own rules and its factory builds, tests and ships the app.
 
-You never write a prompt. You never even need the idea. Your work is the prompt.
+Requirements from what people do, not what they say: user research that runs itself.
 
 ## How it works
 

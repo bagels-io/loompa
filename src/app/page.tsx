@@ -35,13 +35,14 @@ export default function Landing() {
           />
           <div className="grid justify-items-center gap-6 md:justify-items-start">
             <h1 className="max-w-3xl text-5xl font-semibold tracking-tight text-balance sm:text-7xl">
-              Your work is the prompt.
+              See how the work really gets done.
             </h1>
             <p className="max-w-xl text-lg text-balance text-muted-foreground sm:text-xl">
-              {site.name} watches how you work and builds the little apps that make it easier.
+              {site.name} shows an organisation how its people really spend their time, finds the work they repeat, and
+              builds the small apps that take it off their plate.
             </p>
             <p className="max-w-xl text-base font-medium text-balance sm:text-lg">
-              If you can do it twice, {site.name} can build it once.
+              User research that runs itself: evidence instead of anecdotes, and a spec ready to build.
             </p>
             <a href={site.macDownload} className={buttonVariants({ size: "lg" })}>
               <Download aria-hidden />
