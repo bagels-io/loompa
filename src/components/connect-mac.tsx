@@ -93,3 +93,65 @@ export function DisconnectMac({ id }: { id: number }) {
     </Button>
   );
 }
+
+/** A computer's name: click it to edit, Enter (or clicking away) saves, Escape cancels. */
+export function DeviceNameEditor({ id, name }: { id: number; name: string }) {
+  const router = useRouter();
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(name);
+  const [pending, start] = useTransition();
+
+  const save = () => {
+    const next = value.trim();
+    setEditing(false);
+    if (!next || next === name) {
+      setValue(name);
+      return;
+    }
+    start(async () => {
+      const res = await fetch(`/api/devices/${id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: next }),
+      });
+      if (!res.ok) {
+        toast.error("Couldn't rename it");
+        setValue(name);
+      }
+      router.refresh();
+    });
+  };
+
+  if (editing)
+    return (
+      <Input
+        autoFocus
+        value={value}
+        maxLength={60}
+        aria-label="Computer name"
+        className="h-7 w-full min-w-44 px-1.5 font-medium"
+        onFocus={(e) => e.currentTarget.select()}
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={save}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+          if (e.key === "Escape") {
+            setValue(name);
+            setEditing(false);
+          }
+        }}
+      />
+    );
+  return (
+    <button
+      type="button"
+      onClick={() => setEditing(true)}
+      disabled={pending}
+      title="Click to rename"
+      aria-label={`Rename ${value || name}`}
+      className="-mx-1 max-w-full cursor-text truncate rounded px-1 text-left font-medium hover:bg-muted"
+    >
+      {value || name}
+    </button>
+  );
+}

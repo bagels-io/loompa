@@ -1,6 +1,6 @@
 import { after, connection } from "next/server";
 import { Suspense } from "react";
-import { ConnectMac, DisconnectMac } from "@/components/connect-mac";
+import { ConnectMac, DeviceNameEditor, DisconnectMac } from "@/components/connect-mac";
 import { Timeline } from "@/components/timeline";
 import { Skeleton } from "@/components/ui/skeleton";
 import { analysisEnabled, kickAnalysis } from "@/server/analysis";
@@ -84,7 +84,7 @@ async function Devices() {
           className="flex items-center justify-between gap-3 rounded-lg border bg-background/60 px-3 py-2 text-sm"
         >
           <div className="min-w-0">
-            <p className="font-medium">{d.name || "Computer"}</p>
+            <DeviceNameEditor key={d.name} id={d.id} name={d.name || "Computer"} />
             <p className="text-xs text-muted-foreground">
               {d.captures} screenshot{d.captures === 1 ? "" : "s"}
               {d.last_capture ? ` · last ${when(d.last_capture)}` : ""}
