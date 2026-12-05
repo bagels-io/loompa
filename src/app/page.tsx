@@ -5,64 +5,53 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { buttonVariants } from "@/components/ui/button";
 import { site } from "@/lib/site";
 
-// The public landing page. Everything else (the app, at /app) sits behind the login gate.
+// The public landing page: one screen. Everything else (the app, at /app) sits behind the login gate.
 export default function Landing() {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-10 px-5 py-6 pt-[max(1.5rem,env(safe-area-inset-top))] sm:py-10">
-      <header className="flex items-center justify-between gap-3">
-        <span className="font-semibold tracking-tight">{site.name}</span>
-        <ThemeToggle />
+    <div className="relative flex min-h-dvh flex-col overflow-hidden">
+      {/* Warm glow, from the icon's orange and gold. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_50%_at_50%_45%,rgb(249_115_22/0.16),transparent_70%),radial-gradient(40%_35%_at_60%_60%,rgb(234_179_8/0.12),transparent_70%)]"
+      />
+
+      <header className="flex items-center justify-between gap-3 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 sm:px-6">
+        <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
+          <Image src="/icon.png" alt="" width={28} height={28} unoptimized />
+          {site.name}
+        </Link>
+        <nav className="flex items-center gap-1 text-sm">
+          <a href={site.repo} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+            GitHub
+          </a>
+          <Link href="/app" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+            Open app
+          </Link>
+          <ThemeToggle />
+        </nav>
       </header>
 
-      <section className="flex flex-col items-center gap-5 text-center">
-        <Image src="/icon.png" alt="" width={144} height={144} priority unoptimized className="drop-shadow-xl" />
-        <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
+      <main className="flex flex-1 flex-col items-center justify-center gap-6 px-5 pb-[max(4rem,env(safe-area-inset-bottom))] text-center">
+        <h1 className="max-w-3xl text-5xl font-semibold tracking-tight text-balance sm:text-7xl">
           Software you didn&apos;t know you needed.
         </h1>
-        <p className="text-lg text-muted-foreground italic">Your work is the prompt.</p>
-        <a href={site.macDownload} className={buttonVariants({ size: "lg" })}>
-          <Download aria-hidden />
-          Download for Mac
-        </a>
-        <p className="text-sm text-muted-foreground">
-          macOS 15 or later. Hackathon prototype: the first time, right-click the app and choose <strong>Open</strong>.{" "}
-          <a href={site.macReleases} className="underline underline-offset-4">
-            All releases
+        <p className="max-w-xl text-lg text-balance text-muted-foreground sm:text-xl">
+          {site.name} watches how you work and builds the little apps that make it easier.{" "}
+          <em>Your work is the prompt.</em>
+        </p>
+        <div className="flex flex-col items-center gap-3">
+          <a href={site.macDownload} className={buttonVariants({ size: "lg" })}>
+            <Download aria-hidden />
+            Download for Mac
           </a>
-        </p>
-      </section>
-
-      <section className="grid gap-4 text-base leading-relaxed">
-        <h2 className="text-xl font-semibold tracking-tight">What is it?</h2>
-        <p>
-          Lots of people use ChatGPT, but very few think to build their own software. It isn&apos;t that they
-          can&apos;t: they just don&apos;t notice the chances.
-        </p>
-        <p>
-          <strong>{site.name} notices for you.</strong> It&apos;s a Mac app that, with your permission, looks at your
-          screen every few minutes and learns how you work. When it spots something you do over and over, it suggests a
-          small app that would do it for you, shows what it saw and roughly how much time you&apos;d save. Say yes, and
-          it builds the app, checks it works and adds it to your own library.
-        </p>
-        <p>
-          <strong>For example:</strong> a city hall permit clerk checks every application against the same checklist and
-          types the same correction letter each time. {site.name} offers a permit checker that runs the checks and
-          drafts the letter. (Our demo uses made-up data.)
-        </p>
-        <p className="text-sm text-muted-foreground">
-          Screenshots only after you allow them, and you can pause any time. This is a hackathon prototype, not a
-          finished security product.
-        </p>
-      </section>
-
-      <footer className="mt-auto flex flex-wrap justify-between gap-3 border-t pt-4 text-sm text-muted-foreground">
-        <a href={site.repo} className="underline underline-offset-4">
-          Source on GitHub
-        </a>
-        <Link href="/app" className="underline underline-offset-4">
-          Team? Open the app
-        </Link>
-      </footer>
-    </main>
+          <p className="text-xs text-muted-foreground">
+            macOS 15+ · first launch: right-click → Open ·{" "}
+            <a href={site.macReleases} className="underline underline-offset-4">
+              releases
+            </a>
+          </p>
+        </div>
+      </main>
+    </div>
   );
 }
