@@ -63,19 +63,19 @@ export default function Landing() {
 const STEPS = [
   {
     title: "It watches the work",
-    text: "With consent, a small Mac app takes a screenshot every few minutes. AI reads each one: the system, the task, the details. Sensitive screens are left out.",
+    text: "With your OK, a small app on your Mac snaps your screen every few minutes and notes what you were doing. Anything private is left out.",
     image: "/landing/activity.webp",
     alt: "loompa's Activity tab: a permit clerk's morning, each screenshot described: checking an application, looking up a parcel, reading the zoning code.",
   },
   {
     title: "It spots the opportunities",
-    text: "It groups the screenshots into patterns of repeated work, with how often and how long, and proposes the app each one points to, graded for impact, effort and confidence.",
+    text: "It notices the jobs you do again and again, and how much time they take, then suggests a simple app for each one.",
     image: "/landing/ideas.webp",
     alt: "loompa's Ideas tab: a permit checker idea graded five chocolate bars for impact, one Oompa-Loompa for effort and five eyes for confidence.",
   },
   {
     title: "It builds the apps",
-    text: "Approve an idea and confirm a few pre-filled answers. The factory writes the spec from the team's own rules, builds the app, tests it and adds it to the library.",
+    text: "Pick the idea you like and answer a few quick questions. loompa builds the app, checks it works, and hands it to your team.",
     image: "/landing/app.webp",
     alt: "A permit intake app loompa built: the address and parcel match, all attachments are there, the height does not comply and the lot coverage complies.",
   },
