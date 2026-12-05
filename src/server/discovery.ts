@@ -624,8 +624,7 @@ export function dismissIdea(email: string, id: number): Idea {
 export function restoreIdea(email: string, id: number): Idea {
   const r = get<IdeaRow>("SELECT * FROM ideas WHERE id = ? AND user_email = ?", id, email);
   if (!r) throw new IdeaError("No such idea");
-  if (r.status === "dismissed")
-    run("UPDATE ideas SET status = 'new', updated_at = ? WHERE id = ?", Date.now(), id);
+  if (r.status === "dismissed") run("UPDATE ideas SET status = 'new', updated_at = ? WHERE id = ?", Date.now(), id);
   return toIdea(get<IdeaRow>("SELECT * FROM ideas WHERE id = ?", id)!);
 }
 

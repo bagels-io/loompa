@@ -265,8 +265,8 @@ export function IdeasPanel({ initial }: { initial: DiscoveryState }) {
           <AlertDialogHeader>
             <AlertDialogTitle>Clear all ideas?</AlertDialogTitle>
             <AlertDialogDescription>
-              Every idea (approved and dismissed ones too), the patterns found and the record of past looks are
-              deleted, so the next look starts fresh. Apps the factory has built, and builds in progress, stay.
+              Every idea (approved and dismissed ones too), the patterns found and the record of past looks are deleted,
+              so the next look starts fresh. Apps the factory has built, and builds in progress, stay.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -401,7 +401,11 @@ function IdeaCard({
         <div className="flex flex-wrap items-center gap-2">
           <Button onClick={() => setFinalizing(true)} disabled={busy}>
             {idea.spec_status === "ready" ? <FileCheck aria-hidden /> : <Check aria-hidden />}
-            {idea.spec_status === "" ? "Finalize" : idea.spec_status === "ready" ? "Review the spec" : "Continue finalizing"}
+            {idea.spec_status === ""
+              ? "Finalize"
+              : idea.spec_status === "ready"
+                ? "Review the spec"
+                : "Continue finalizing"}
           </Button>
           <Button variant="outline" onClick={() => onDecide("dismiss")} disabled={busy}>
             <X aria-hidden />
