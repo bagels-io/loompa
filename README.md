@@ -57,12 +57,12 @@ These are from the live site, after our team role-played a day at the permit des
 
 **Activity:** every screenshot, described by AI, with the repetitive work marked.
 
-<img src="docs/screenshots/activity.png" alt="The Activity tab: screenshots of a permit portal, each with an AI description such as 'Reviewing a permit application' and tags like admin and Repetitive" width="800">
+<img src="docs/screenshots/activity.png" alt="The Activity tab: screenshots of the permit portal and the zoning code, each with an AI description such as 'Reviewing a permit application', the details read from it, and tags like admin, research and Repetitive" width="800">
 
 <table>
   <tr>
-    <td width="50%" valign="top"><b>Ideas:</b> what each app would do, the screenshots behind it, and its grades: chocolate bars for impact, Oompa-Loompas for effort, eyes for confidence.<br><br><img src="docs/screenshots/ideas.png" alt="The Ideas tab: a permit checker graded five chocolate bars for impact, one Oompa-Loompa for effort and five eyes for confidence, and a zoning code assistant beside it"></td>
-    <td width="50%" valign="top"><b>The factory:</b> the same idea, built and checked, stage by stage.<br><br><img src="docs/screenshots/factory.png" alt="The factory panel: Intake, Triage, Planning (38 checks), Building (38 of 38 pass), Review and Done, all ticked"></td>
+    <td width="50%" valign="top"><b>Ideas and the factory:</b> each suggested app with its grades (chocolate bars for impact, Oompa-Loompas for effort, eyes for confidence) and the screenshots behind it; beside them, the factory building one live, check by check.<br><br><img src="docs/screenshots/ideas.png" alt="The Ideas tab: Copy Diff Checker and Permit Intake Card, each graded for impact, effort and confidence, and the Factory panel building 'Permit app · factory on OpenAI' with its stages, checks and the testers at work"></td>
+    <td width="50%" valign="top"><b>Apps:</b> the apps loompa has built, ready to open, each saying which models built and tested it.<br><br><img src="docs/screenshots/apps.png" alt="The Apps tab: Permit Intake Card · OpenAI fast (built and tested by OpenAI GPT-5.4), Permit app (built by hand) and Permit Intake Card · Fast (built by Claude Opus 5.5, tested by Claude Sonnet 5.5)"></td>
   </tr>
 </table>
 
