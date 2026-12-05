@@ -7,9 +7,6 @@ test("the landing page offers the Mac download", async ({ page }) => {
     "href",
     /releases\/latest\/download\/Loompa\.zip$/,
   );
-  await expect(
-    page.getByText("User research that runs itself: evidence instead of anecdotes, and a spec ready to build."),
-  ).toBeVisible();
   // How it works: three steps, each with a screenshot.
   const how = page.getByRole("region", { name: "From the work people do to the apps that help them" });
   await expect(how.getByRole("listitem")).toHaveCount(3);

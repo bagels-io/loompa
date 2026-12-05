@@ -44,9 +44,6 @@ export default function Landing() {
               {site.name} shows an organisation how its people really spend their time, finds the work they repeat, and
               builds the small apps that take it off their plate.
             </p>
-            <p className="max-w-xl text-base font-medium text-balance sm:text-lg">
-              User research that runs itself: evidence instead of anecdotes, and a spec ready to build.
-            </p>
             <a href={site.macDownload} data-sound="chime" className={buttonVariants({ size: "lg" })}>
               <Download aria-hidden />
               Download for Mac
