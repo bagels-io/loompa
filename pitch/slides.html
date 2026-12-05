@@ -1,0 +1,987 @@
+<!doctype html>
+<!-- The pitch slides, 1920×1080. Open slides.html?s=1 … ?s=11. Slides 7 and 9 are full-frame videos (no webcam bubble): these are their placeholders. Animations are plain CSS so the
+     renderer can step through them frame by frame. Keep the bottom-right 480×480 clear: the webcam
+     bubble goes there. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,600..800,100,1&family=Geist:wght@400;500;600&display=block"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --purple: #652c90;
+        --plum: #261433;
+        --gold: #e9bc62;
+        --lavender: #e9ddf5;
+        --cream: #faf7ef;
+        --choc: #302326;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--cream);
+        color: var(--choc);
+        font-family: Geist, sans-serif;
+      }
+      .slide {
+        position: absolute;
+        inset: 0;
+        display: none;
+        overflow: hidden;
+      }
+      .slide.on {
+        display: block;
+      }
+      h1,
+      h2,
+      .serif {
+        font-family: Fraunces, serif;
+        font-variation-settings: "SOFT" 100, "WONK" 1;
+        letter-spacing: -0.02em;
+      }
+      .glow {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(55% 55% at 35% 45%, rgb(101 44 144 / 0.12), transparent 70%),
+          radial-gradient(40% 40% at 65% 65%, rgb(233 188 98 / 0.18), transparent 70%);
+      }
+      .kicker {
+        font: 600 26px Geist;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--purple);
+      }
+      .rise {
+        opacity: 0;
+        animation: rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+      }
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(30px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      .fade {
+        opacity: 0;
+        animation: fade 1s ease forwards;
+      }
+      @keyframes fade {
+        to {
+          opacity: 1;
+        }
+      }
+      /* Slow push-in on full-bleed art. */
+      .kb {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        animation: kb 14s linear forwards;
+      }
+      @keyframes kb {
+        from {
+          transform: scale(1.02);
+        }
+        to {
+          transform: scale(1.14) translate(-1.5%, -1%);
+        }
+      }
+      .shade {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, rgb(38 20 51 / 0.92) 0%, rgb(38 20 51 / 0.65) 42%, transparent 70%);
+      }
+      .on-dark {
+        color: var(--cream);
+      }
+      .on-dark .kicker {
+        color: var(--gold);
+      }
+
+      /* 1 · This is loompa */
+      #s1 .wrap {
+        position: absolute;
+        left: 170px;
+        top: 170px;
+        display: flex;
+        gap: 80px;
+        align-items: center;
+      }
+      /* The logo reveal: the team's unwrap animation (art/loompa-unwrap.png, 10 frames), as a sprite so the
+         video capture can step through it. It plays once, with the original frame timings, and stays open. */
+      #s1 .reveal {
+        position: relative;
+        width: 380px;
+        aspect-ratio: 1;
+        flex: none;
+        opacity: 0;
+        filter: drop-shadow(0 30px 40px rgb(38 20 51 / 0.25));
+        animation:
+          pop 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) forwards,
+          bob 4s ease-in-out 2.4s infinite;
+      }
+      #s1 .unwrap {
+        position: absolute;
+        inset: 0;
+        background: url(art/unwrap.webp) 0 0 / 1000% 100% no-repeat;
+        animation: unwrap 1.165s step-end 0.5s forwards;
+      }
+      @keyframes unwrap {
+        0.0% {
+          background-position: 0.0% 0;
+        }
+        21.46% {
+          background-position: 11.1111% 0;
+        }
+        32.62% {
+          background-position: 22.2222% 0;
+        }
+        43.78% {
+          background-position: 33.3333% 0;
+        }
+        56.65% {
+          background-position: 44.4444% 0;
+        }
+        69.53% {
+          background-position: 55.5556% 0;
+        }
+        80.69% {
+          background-position: 66.6667% 0;
+        }
+        87.12% {
+          background-position: 77.7778% 0;
+        }
+        93.56% {
+          background-position: 88.8889% 0;
+        }
+        100% {
+          background-position: 100.0% 0;
+        }
+      }
+      @keyframes pop {
+        from {
+          opacity: 0;
+          transform: scale(0.6) rotate(-8deg);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      @keyframes bob {
+        50% {
+          transform: translateY(-14px);
+        }
+      }
+      #s1 h1 {
+        font-size: 150px;
+        line-height: 0.95;
+      }
+      #s1 .tag {
+        font-size: 54px;
+        margin-top: 24px;
+        color: var(--purple);
+      }
+      #s1 .team {
+        position: absolute;
+        left: 170px;
+        bottom: 120px;
+        display: flex;
+        gap: 22px;
+        align-items: center;
+      }
+      #s1 .team img {
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 5px solid var(--gold);
+      }
+      #s1 .team span {
+        font-size: 30px;
+        margin-left: 14px;
+        color: #6e5d6b;
+      }
+
+      /* 2, 3, 4 · art slides */
+      .art-text {
+        position: absolute;
+        left: 150px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 860px;
+      }
+      .art-text h2 {
+        font-size: 104px;
+        line-height: 1;
+        margin: 22px 0 30px;
+      }
+      .art-text p {
+        font-size: 40px;
+        line-height: 1.35;
+        opacity: 0.92;
+      }
+      .take {
+        margin-top: 44px;
+        display: inline-block;
+        background: var(--gold);
+        color: var(--plum);
+        font: 600 38px Geist;
+        padding: 20px 30px;
+        border-radius: 18px;
+        transform: rotate(-1.5deg);
+      }
+
+      #s4 {
+        background: var(--plum);
+      }
+      /* The picture sits right of the text; its plain plum left edge fades into the slide. */
+      #s4 .kb {
+        left: 33%;
+        width: 67%;
+        object-position: 70% 60%;
+        -webkit-mask-image: linear-gradient(90deg, transparent, #000 15%);
+        mask-image: linear-gradient(90deg, transparent, #000 15%);
+      }
+      #s4 .art-text {
+        width: 720px;
+      }
+
+      #s2 {
+        background: var(--plum);
+      }
+      #s2 .art-text {
+        width: 520px;
+      }
+      #s2 .art-text h2 {
+        font-size: 88px;
+      }
+      #s2 .art-text p {
+        font-size: 36px;
+      }
+      .photo {
+        position: absolute;
+        left: 740px;
+        top: 90px;
+        width: 1040px;
+        height: 585px;
+        border-radius: 26px;
+        overflow: hidden;
+        box-shadow:
+          0 0 0 5px var(--gold),
+          0 40px 80px rgb(0 0 0 / 0.45);
+      }
+      .photo img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        animation: kb 14s linear forwards;
+      }
+      .lyric {
+        font-family: Fraunces, serif;
+        font-style: italic;
+        font-size: 64px;
+        line-height: 1.15;
+        margin: 26px 0 10px;
+        white-space: pre-line;
+      }
+      .lyric:empty {
+        display: none;
+      }
+      .lyric:not(:empty) + h2 {
+        display: none;
+      }
+
+      /* 6 · the desktop app */
+      #s6 .icon {
+        position: absolute;
+        left: 230px;
+        top: 330px;
+        width: 300px;
+        animation: dbl 0.5s ease 1.6s 1;
+        filter: drop-shadow(0 24px 30px rgb(38 20 51 / 0.25));
+      }
+      @keyframes dbl {
+        25%,
+        75% {
+          transform: scale(0.9);
+        }
+        50% {
+          transform: scale(1);
+        }
+      }
+      #s6 .label {
+        position: absolute;
+        left: 230px;
+        top: 650px;
+        width: 300px;
+        text-align: center;
+        font: 500 30px Geist;
+      }
+      #s6 .cursor {
+        position: absolute;
+        width: 56px;
+        left: 760px;
+        top: 760px;
+        animation: cur 1.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+      }
+      @keyframes cur {
+        to {
+          left: 440px;
+          top: 520px;
+        }
+      }
+      #s6 .cloud {
+        position: absolute;
+        left: 1180px;
+        top: 330px;
+        width: 520px;
+        text-align: center;
+      }
+      #s6 .cloud svg {
+        width: 420px;
+      }
+      #s6 .cloud div {
+        font: 600 34px Geist;
+        color: var(--purple);
+        margin-top: -10px;
+      }
+      #s6 .shot {
+        position: absolute;
+        left: 360px;
+        top: 470px;
+        width: 150px;
+        height: 96px;
+        border-radius: 10px;
+        background: #fff;
+        border: 3px solid var(--purple);
+        box-shadow: 0 10px 24px rgb(38 20 51 / 0.2);
+        opacity: 0;
+        animation: fly 2.2s cubic-bezier(0.5, 0, 0.3, 1) forwards;
+      }
+      #s6 .shot::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 18px;
+        background: var(--lavender);
+        border-radius: 7px 7px 0 0;
+      }
+      #s6 .shot::after {
+        content: "";
+        position: absolute;
+        left: 14px;
+        right: 30px;
+        top: 34px;
+        height: 34px;
+        background: repeating-linear-gradient(#d9cfe0 0 6px, transparent 6px 14px);
+      }
+      @keyframes fly {
+        0% {
+          opacity: 0;
+          transform: none;
+        }
+        12% {
+          opacity: 1;
+          transform: translate(90px, -20px) rotate(-4deg);
+        }
+        85% {
+          opacity: 1;
+        }
+        100% {
+          opacity: 0;
+          transform: translate(1010px, -20px) scale(0.45) rotate(6deg);
+        }
+      }
+      #s6 .words {
+        position: absolute;
+        left: 150px;
+        top: 110px;
+      }
+      #s6 .words h2 {
+        font-size: 92px;
+        line-height: 1;
+      }
+      #s6 .words p {
+        font-size: 38px;
+        margin-top: 18px;
+        color: #6e5d6b;
+        width: 900px;
+      }
+      #s6 .clock {
+        position: absolute;
+        left: 150px;
+        bottom: 120px;
+        font: 500 34px Geist;
+        color: var(--purple);
+      }
+
+      /* 8 · how it works */
+      #s8 .steps {
+        position: absolute;
+        left: 120px;
+        top: 120px;
+        width: 520px;
+      }
+      #s8 .steps h2 {
+        font-size: 84px;
+        line-height: 1;
+        margin-bottom: 50px;
+      }
+      #s8 .step {
+        display: flex;
+        gap: 22px;
+        align-items: flex-start;
+        margin-bottom: 40px;
+        opacity: 0.3;
+        animation: lit 0.5s ease forwards;
+      }
+      @keyframes lit {
+        to {
+          opacity: 1;
+        }
+      }
+      #s8 .step b {
+        flex: none;
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background: var(--purple);
+        color: var(--cream);
+        display: grid;
+        place-items: center;
+        font: 600 32px Geist;
+      }
+      #s8 .step div {
+        font-size: 36px;
+        line-height: 1.25;
+      }
+      #s8 .step small {
+        display: block;
+        font-size: 27px;
+        color: #6e5d6b;
+        margin-top: 6px;
+      }
+      #s8 .frame {
+        position: absolute;
+        left: 700px;
+        top: 70px;
+        width: 1000px;
+        height: 625px;
+        border-radius: 22px;
+        overflow: hidden;
+        box-shadow: 0 40px 80px rgb(38 20 51 / 0.3);
+        border: 2px solid #e6dbe3;
+        background: var(--cream);
+      }
+      #s8 .frame img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        opacity: 0;
+      }
+      @keyframes show {
+        0% {
+          opacity: 0;
+          transform: scale(1.04);
+        }
+        8%,
+        92% {
+          opacity: 1;
+          transform: none;
+        }
+        100% {
+          opacity: 0;
+        }
+      }
+      @keyframes showlast {
+        0% {
+          opacity: 0;
+          transform: scale(1.04);
+        }
+        12%,
+        100% {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      /* 10 · team */
+      #s10 h2 {
+        position: absolute;
+        left: 150px;
+        top: 110px;
+        font-size: 100px;
+      }
+      #s10 .sub {
+        position: absolute;
+        left: 150px;
+        top: 240px;
+        font-size: 40px;
+        color: #6e5d6b;
+      }
+      #s10 .people {
+        position: absolute;
+        left: 150px;
+        top: 360px;
+        display: flex;
+        gap: 40px;
+      }
+      #s10 .person {
+        width: 300px;
+        text-align: center;
+      }
+      #s10 .person img {
+        width: 300px;
+        height: 380px;
+        object-fit: cover;
+        border-radius: 26px;
+        box-shadow: 0 24px 50px rgb(38 20 51 / 0.25);
+      }
+      #s10 .person div {
+        font: 600 36px Geist;
+        margin-top: 22px;
+      }
+
+      /* 11 · sign-off */
+      #s11 .helper {
+        position: absolute;
+        left: 880px;
+        top: 0;
+        height: 100%;
+        width: 720px;
+        object-fit: cover;
+        -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+        mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+      }
+      #s11 .words {
+        position: absolute;
+        left: 150px;
+        top: 220px;
+        width: 900px;
+      }
+      #s11 .line {
+        font-size: 52px;
+        line-height: 1.2;
+      }
+      #s11 h1 {
+        font-size: 190px;
+        line-height: 0.95;
+        color: var(--purple);
+        margin: 50px 0 40px;
+        transform-origin: left center;
+      }
+      @keyframes wobble {
+        0% {
+          opacity: 0;
+          transform: scale(0.5) rotate(-6deg);
+        }
+        60% {
+          opacity: 1;
+          transform: scale(1.06) rotate(2deg);
+        }
+        100% {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      #s11 .url {
+        display: inline-block;
+        background: var(--plum);
+        color: var(--cream);
+        font: 600 40px Geist;
+        padding: 18px 32px;
+        border-radius: 999px;
+      }
+      /* 5 · Requirements from what people do */
+      #s5 .stage {
+        position: absolute;
+        top: 64px;
+        right: 110px;
+        font: 600 20px Geist;
+        color: rgb(48 35 38 / 0.5);
+      }
+      #s5 h2 {
+        position: absolute;
+        left: 120px;
+        top: 110px;
+        width: 1400px;
+        font-size: 66px;
+        line-height: 1.05;
+      }
+      #s5 .col {
+        position: absolute;
+        top: 260px;
+        width: 620px;
+        padding: 30px 38px;
+        border-radius: 28px;
+      }
+      #s5 .col h3 {
+        font: 600 24px Geist;
+        margin-bottom: 14px;
+      }
+      #s5 .col li {
+        list-style: none;
+        font-size: 27px;
+        line-height: 1.3;
+        padding: 7px 0 7px 30px;
+        position: relative;
+      }
+      #s5 .col li::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 20px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: currentColor;
+        opacity: 0.35;
+      }
+      #s5 .old {
+        left: 120px;
+        color: rgb(48 35 38 / 0.55);
+        background: rgb(48 35 38 / 0.04);
+      }
+      #s5 .new {
+        left: 790px;
+        background: var(--purple);
+        color: var(--cream);
+        box-shadow: 0 24px 60px rgb(101 44 144 / 0.28);
+      }
+      #s5 .new h3 {
+        color: var(--gold);
+      }
+      #s5 .new li::before {
+        background: var(--gold);
+        opacity: 1;
+      }
+      #s5 .strip {
+        position: absolute;
+        left: 120px;
+        top: 742px;
+        width: 1290px;
+      }
+      #s5 .strip h3 {
+        font: 600 20px Geist;
+        color: var(--purple);
+        margin-bottom: 12px;
+      }
+      #s5 .row {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr auto 1fr;
+        gap: 14px;
+        align-items: start;
+      }
+      #s5 .row > div {
+        display: flex;
+        gap: 12px;
+        font-size: 22px;
+        line-height: 1.3;
+      }
+      #s5 .row svg {
+        flex: none;
+        width: 30px;
+        height: 30px;
+        stroke: var(--purple);
+        fill: none;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      #s5 .row .arrow {
+        font-size: 28px;
+        color: var(--gold);
+        font-weight: 600;
+      }
+      #s5 .row b {
+        display: block;
+        font-weight: 600;
+      }
+      #s5 .foot {
+        position: absolute;
+        left: 120px;
+        top: 950px;
+        width: 1290px;
+        font-size: 31px;
+        color: var(--purple);
+      }
+      /* 7, 9 · Video placeholders: the clip replaces the whole slide */
+      .video {
+        background: var(--plum);
+        color: var(--cream);
+      }
+      .video .vf {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1280px;
+        height: 720px;
+        transform: translate(-50%, -50%);
+        border: 4px dashed rgb(233 188 98 / 0.7);
+        border-radius: 32px;
+        display: grid;
+        place-items: center;
+        text-align: center;
+        background: radial-gradient(60% 60% at 50% 45%, rgb(101 44 144 / 0.45), transparent 75%);
+      }
+      .video h2 {
+        font-size: 96px;
+        color: var(--gold);
+      }
+      .video p {
+        font-size: 36px;
+        margin-top: 18px;
+      }
+      .video small {
+        display: block;
+        margin-top: 28px;
+        font-size: 24px;
+        opacity: 0.6;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- 1 -->
+    <section class="slide" id="s1">
+      <div class="glow"></div>
+      <div class="wrap">
+        <div class="reveal">
+          <div class="unwrap"></div>
+        </div>
+        <div>
+          <h1 class="rise" style="animation-delay: 1.6s">loompa</h1>
+          <div class="tag serif rise" style="animation-delay: 2s">See how the work really gets done.</div>
+        </div>
+      </div>
+      <div class="team">
+        <img class="rise" style="animation-delay: 2.8s" src="../public/team/keith-mander.webp" alt="" />
+        <img class="rise" style="animation-delay: 2.9s" src="../public/team/ryan-kaminsky.webp" alt="" />
+        <img class="rise" style="animation-delay: 3s" src="../public/team/vishal-keshari.webp" alt="" />
+        <img class="rise" style="animation-delay: 3.1s" src="../public/team/harshit-srivastava.webp" alt="" />
+      </div>
+    </section>
+
+    <!-- 2 -->
+    <section class="slide on-dark" id="s2">
+      <div class="photo fade"><img src="photos/factory.jpg" alt="" /></div>
+      <div class="art-text">
+        <h2 class="rise" style="animation-delay: 0.5s">Another kind of factory</h2>
+        <p class="rise" style="animation-delay: 1.2s">
+          A chocolate factory, run by a crew of tireless little workers who make the impossible, every day.
+        </p>
+      </div>
+    </section>
+
+    <!-- 3 -->
+    <section class="slide on-dark" id="s3">
+      <img class="kb" src="art/imagination.png" alt="" />
+      <div class="shade"></div>
+      <div class="art-text">
+        <div class="lyric rise" id="lyric" style="animation-delay: 0.5s"></div>
+        <h2 class="rise" style="animation-delay: 0.5s">What you imagine, you can make</h2>
+        <div class="take rise" style="animation-delay: 2.2s">
+          Hot take: most organisations can’t see where their people’s time goes.
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 -->
+    <section class="slide on-dark" id="s4">
+      <img class="kb" src="art/cityhall.png" alt="" />
+      <div class="art-text">
+        <h2 class="rise" style="animation-delay: 0.5s">A day at the permit desk</h2>
+        <p class="rise" style="animation-delay: 1.3s">
+          We role-played it with a city hall clerk: the same checks, the same lookups, the same letter, all day. Nobody above them could see it.
+        </p>
+      </div>
+    </section>
+
+    <!-- 5 -->
+    <section class="slide" id="s5">
+      <div class="stage fade" style="animation-delay: 0.2s">SDLC stage 1 of 8 · Specification &amp; Requirements</div>
+      <h2 class="rise" style="animation-delay: 0.2s">Requirements from what people do,<br />not what they say</h2>
+      <div class="col old rise" style="animation-delay: 1s">
+        <h3>Traditional requirements</h3>
+        <ul>
+          <li>Interviews and user research</li>
+          <li>What people say they need</li>
+          <li>A sample, from memory</li>
+          <li>Weeks per round</li>
+          <li>The problem users think they have</li>
+        </ul>
+      </div>
+      <div class="col new rise" style="animation-delay: 2.6s">
+        <h3>loompa</h3>
+        <ul>
+          <li>Watches the real work, with consent</li>
+          <li>What people actually do, every time</li>
+          <li>Patterns with evidence: how often, how long</li>
+          <li>Continuous and automatic</li>
+          <li>The problem the behaviour shows, and the app that fixes it</li>
+          <li>Asks only what it can’t see, pre-filled</li>
+        </ul>
+      </div>
+      <div class="strip">
+        <h3 class="fade" style="animation-delay: 6.5s">Example: a city permit clerk</h3>
+        <div class="row">
+          <div class="rise" style="animation-delay: 6.8s">
+            <svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.2-4.6A8 8 0 1 1 21 12z" /></svg>
+            <span><b>Says</b>“The parcel search is slow.”</span>
+          </div>
+          <div class="arrow fade" style="animation-delay: 8s">→</div>
+          <div class="rise" style="animation-delay: 8.2s">
+            <svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+            <span><b>loompa sees</b>3 systems, 1 calculation, the same letter retyped every time.</span>
+          </div>
+          <div class="arrow fade" style="animation-delay: 9.4s">→</div>
+          <div class="rise" style="animation-delay: 9.6s">
+            <svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.5 2.5-2.4-.6-.6-2.4z" /></svg>
+            <span><b>Builds</b>One page that checks it and drafts the letter, from the clerk’s own rules.</span>
+          </div>
+        </div>
+      </div>
+      <div class="foot serif rise" style="animation-delay: 11s">
+        User research that runs itself: evidence instead of anecdotes, and a spec ready to build.
+      </div>
+    </section>
+
+    <!-- 6 -->
+    <section class="slide" id="s6">
+      <div class="glow"></div>
+      <div class="words">
+        <h2 class="rise" style="animation-delay: 0.2s">It starts on the desktop</h2>
+        <p class="rise" style="animation-delay: 0.5s">
+          With consent, it takes screenshots through the day, leaving sensitive screens out.
+        </p>
+      </div>
+      <img class="icon" src="../public/icon.png" alt="" />
+      <div class="label">loompa.app</div>
+      <svg class="cursor" viewBox="0 0 24 24">
+        <path d="M4 2l14 9-6.5 1.3L15 20l-3 1.5-3.4-7.6L4 18z" fill="#fff" stroke="#261433" stroke-width="1.6" stroke-linejoin="round" />
+      </svg>
+      <div class="cloud fade" style="animation-delay: 1.8s">
+        <svg viewBox="0 0 64 40">
+          <path
+            d="M18 36h30a12 12 0 0 0 1-24 16 16 0 0 0-30 3A10.5 10.5 0 0 0 18 36z"
+            fill="#e9ddf5"
+            stroke="#652c90"
+            stroke-width="2"
+          />
+        </svg>
+        <div>loompa</div>
+      </div>
+      <div class="shot" style="animation-delay: 2.3s"></div>
+      <div class="shot" style="animation-delay: 3.6s"></div>
+      <div class="shot" style="animation-delay: 4.9s"></div>
+      <div class="shot" style="animation-delay: 6.2s"></div>
+      <div class="shot" style="animation-delay: 7.5s"></div>
+      <div class="shot" style="animation-delay: 8.8s"></div>
+      <div class="clock fade" style="animation-delay: 2.5s">◷ All day, in the background. Nothing to do.</div>
+    </section>
+
+    <!-- 7 -->
+    <section class="slide video" id="s7">
+      <div class="vf">
+        <div>
+          <h2 class="serif">Before</h2>
+          <p>The permit desk today: three systems, a calculation, the same letter retyped.</p>
+          <small>Video placeholder · drop the clip in pitch/clips/7.mov (fills the frame, no bubble)</small>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8 -->
+    <section class="slide" id="s8">
+      <div class="glow"></div>
+      <div class="steps">
+        <h2 class="rise">From work to apps</h2>
+        <div class="step" style="animation-delay: 0.3s">
+          <b>1</b>
+          <div>It sees the work<small>How time is really spent, screen by screen.</small></div>
+        </div>
+        <div class="step" style="animation-delay: 4s">
+          <b>2</b>
+          <div>It finds the patterns<small>Repeated work, how often and how long, with the evidence.</small></div>
+        </div>
+        <div class="step" style="animation-delay: 8s">
+          <b>3</b>
+          <div>The factory builds the fix<small>Specified from the team’s own rules; built, tested, deployed.</small></div>
+        </div>
+      </div>
+      <div class="frame">
+        <img src="shots/activity.png" alt="" style="animation: show 4s ease 0.3s forwards" />
+        <img src="shots/ideas.png" alt="" style="animation: show 4s ease 4s forwards" />
+        <img src="shots/apps.png" alt="" style="animation: showlast 4s ease 8s forwards" />
+      </div>
+    </section>
+
+    <!-- 9 -->
+    <section class="slide video" id="s9">
+      <div class="vf">
+        <div>
+          <h2 class="serif">After</h2>
+          <p>The same application with loompa’s app: checked, and the letter drafted, in one place.</p>
+          <small>Video placeholder · drop the clip in pitch/clips/9.mov (fills the frame, no bubble)</small>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10 -->
+    <section class="slide" id="s10">
+      <div class="glow"></div>
+      <h2 class="rise">The music makers</h2>
+      <div class="sub rise" style="animation-delay: 0.3s">Backgrounds in software and product development.</div>
+      <div class="people">
+        <div class="person rise" style="animation-delay: 0.8s">
+          <img src="../public/team/keith-mander.webp" alt="" />
+          <div>Keith</div>
+        </div>
+        <div class="person rise" style="animation-delay: 1.6s">
+          <img src="../public/team/ryan-kaminsky.webp" alt="" />
+          <div>Ryan</div>
+        </div>
+        <div class="person rise" style="animation-delay: 2.4s">
+          <img src="../public/team/vishal-keshari.webp" alt="" />
+          <div>Vishal</div>
+        </div>
+        <div class="person rise" style="animation-delay: 3.2s">
+          <img src="../public/team/harshit-srivastava.webp" alt="" />
+          <div>Harshit</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 11 -->
+    <section class="slide" id="s11">
+      <div class="glow"></div>
+      <img class="helper fade" src="photos/oompa.jpg" alt="" />
+      <div class="words">
+        <div class="line serif rise" style="animation-delay: 0.3s">If your people do it twice,<br />loompa can build it once.</div>
+        <h1 style="opacity: 0; animation: wobble 0.9s cubic-bezier(0.3, 1.4, 0.5, 1) 1.6s forwards">Doopity doo!</h1>
+      </div>
+    </section>
+
+    <script>
+      const n = new URLSearchParams(location.search).get("s") || "1";
+      document.getElementById("s" + n).classList.add("on");
+    </script>
+  </body>
+</html>
