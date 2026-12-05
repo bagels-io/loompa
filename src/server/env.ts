@@ -3,6 +3,9 @@
 import path from "node:path";
 import { z } from "zod";
 
+const Effort = z.enum(["", "none", "minimal", "low", "medium", "high"]);
+const Detail = z.enum(["low", "high", "auto"]);
+
 const schema = z
   .object({
     DATA_DIR: z.string().default(""),
@@ -16,8 +19,19 @@ const schema = z
     // AI descriptions of screenshots (src/server/analysis.ts). Off when there is no key.
     OPENAI_API_KEY: z.string().default(""),
     ANALYSIS_MODEL: z.string().default("gpt-5.4-mini"),
-    // Looking for ideas across a week of screenshots (src/server/discovery.ts): one bigger call per run.
-    DISCOVERY_MODEL: z.string().default("gpt-5.4"),
+    // The bigger steps (src/server/ai.ts): model, reasoning effort ("" for none) and screenshot detail.
+    // Timed on prod's data (2026-12-05): ideas 84 s → 37 s, questions 13 s → 12 s, spec 100 s → 17 s
+    // against gpt-5.4 at medium reasoning and full-detail images for all three, with ideas, questions
+    // and specs as good. The screenshots are already described in text, so low detail is enough.
+    IDEAS_MODEL: z.string().default("gpt-5.4"),
+    IDEAS_EFFORT: Effort.default("low"),
+    IDEAS_IMAGE_DETAIL: Detail.default("low"),
+    QUESTIONS_MODEL: z.string().default("gpt-4.1-mini"),
+    QUESTIONS_EFFORT: Effort.default(""),
+    QUESTIONS_IMAGE_DETAIL: Detail.default("low"),
+    SPEC_MODEL: z.string().default("gpt-5.4-mini"),
+    SPEC_EFFORT: Effort.default("low"),
+    SPEC_IMAGE_DETAIL: Detail.default("low"),
     // The software factory's worker sends this as a bearer token (src/server/builds.ts). Off when empty.
     FACTORY_TOKEN: z.string().default(""),
     BAGELS_GATE_RESOLVE: z.string().default(""),

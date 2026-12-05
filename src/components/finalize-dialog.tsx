@@ -88,7 +88,8 @@ export function FinalizeDialog({
         const data = await res.json();
         if (stop) return;
         if (!res.ok) return setError(data.error ?? "That didn't work.");
-        if ((data as SpecState).status === "" && (data as SpecState).idea_status === "new") await call({ action: "start" });
+        if ((data as SpecState).status === "" && (data as SpecState).idea_status === "new")
+          await call({ action: "start" });
         else take(data as SpecState);
       } catch {
         if (!stop) setError("Couldn't reach loompa. Try again.");
@@ -150,9 +151,7 @@ export function FinalizeDialog({
               : status === "ready"
                 ? "Here's what the factory will build. Check it, then Build."
                 : status === "asking"
-                  ? spec?.round === 2
-                    ? "Your answers left a few gaps. A few more questions, then the spec."
-                    : "A few questions about what the screenshots don't show. Most are filled in from what loompa saw: check them and fix anything that's wrong."
+                  ? "Just what the app can't work without. Answers are filled in from what loompa saw where it could: check them, then write the spec."
                   : "Before the factory builds it, loompa writes a spec: what the app does, its rules and how to check it."}
           </DialogDescription>
         </DialogHeader>
@@ -297,7 +296,11 @@ function QuestionField({
 
   const head = (
     <div className="grid gap-0.5">
-      <label htmlFor={q.kind === "choice" || q.kind === "checklist" ? undefined : id} id={`${id}-label`} className="font-medium">
+      <label
+        htmlFor={q.kind === "choice" || q.kind === "checklist" ? undefined : id}
+        id={`${id}-label`}
+        className="font-medium"
+      >
         <span className="text-muted-foreground">{n}. </span>
         {q.prompt}
       </label>
@@ -311,7 +314,10 @@ function QuestionField({
         {head}
         <div role="radiogroup" aria-labelledby={`${id}-label`} className="grid gap-1">
           {q.options.map((o) => (
-            <label key={o} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border px-3 text-sm has-checked:border-primary has-checked:bg-primary/5">
+            <label
+              key={o}
+              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border px-3 text-sm has-checked:border-primary has-checked:bg-primary/5"
+            >
               <input
                 type="radio"
                 name={id}
@@ -364,7 +370,7 @@ function QuestionField({
       />
       {q.kind === "document" && (
         <div className="flex flex-wrap items-center gap-2">
-          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm hover:bg-muted focus-within:ring-3 focus-within:ring-ring/50">
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm focus-within:ring-3 focus-within:ring-ring/50 hover:bg-muted">
             <FileUp className="size-4" aria-hidden />
             Upload a text or HTML file
             <input

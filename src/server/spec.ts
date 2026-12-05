@@ -1,25 +1,27 @@
 // Finalize: turning an idea into the spec (PRD) the factory builds from.
 //
-//   Finalize ─► drafting ─► asking (round 1) ─► writing ─┬─► ready ─► Build: queueBuild (builds.prd)
-//                                                        └─► asking (round 2, follow-ups) ─► writing ─► ready
+//   Finalize ─► drafting ─► asking ─► writing ─► ready ─► Build: queueBuild (builds.prd)
+//                      └──(nothing to ask)──► writing
 //
-// A model reads the idea, its pattern and its screenshots (images too) and asks what it couldn't see:
-// the systems' addresses, where rules come from, templates, inputs, outputs and past cases with the
-// right outcome. Most answers come pre-filled from the screenshots. The answers, and any pages or
-// documents they point to (fetched or pasted, read as text), go into a second call that writes the
-// spec, or asks at most one round of follow-up questions when an answer leaves a real gap.
+// Kept to the minimum a working app needs. A model reads the idea, its pattern and its screenshots
+// and asks at most 3 questions, only what the factory can't build a correct app without: the exact
+// rules and numbers, the wording of anything it writes, and a past case or two to check it against.
+// Answers come pre-filled from the screenshots where it can. The answers, and any pages or documents
+// they point to (fetched or pasted, read as text), go into one more call that writes the spec;
+// anything still unknown is assumed from what was seen and listed in it. There is no second round.
 // The model work runs in the background; the popup polls specState().
 import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
 import { all, db, get, run } from "./db";
-import { approveIdea, discoveryModel, IdeaError, loadImages, type Idea, type SpecStatus } from "./discovery";
+import { aiRequest, aiSettings, type AiStep } from "./ai";
+import { approveIdea, IdeaError, loadImages, type Idea, type SpecStatus } from "./discovery";
 import { env } from "./env";
 
 /** At most this many screenshots go to the model as images. */
 export const MAX_SPEC_IMAGES = 8;
-/** Rounds of questions: the first, and at most one follow-up. */
-export const MAX_ROUNDS = 2;
+/** At most this many questions: only what a working app can't do without. */
+export const MAX_QUESTIONS = 3;
 const MAX_SOURCES = 8;
 const SOURCE_CHARS = 30_000;
 const SOURCES_CHARS = 90_000;
@@ -51,7 +53,11 @@ const Question = z.object({
 });
 type Question = z.infer<typeof Question>;
 
-export const Asked = z.object({ questions: z.array(Question).describe("4 to 8 questions, in the order to ask them") });
+export const Asked = z.object({
+  questions: z
+    .array(Question)
+    .describe(`0 to ${MAX_QUESTIONS} questions, most important first; none when the screenshots show enough`),
+});
 export type Asked = z.infer<typeof Asked>;
 
 const Summary = z.object({
@@ -66,11 +72,8 @@ const Summary = z.object({
 export type SpecSummary = z.infer<typeof Summary>;
 
 export const Written = z.object({
-  follow_up: z
-    .array(Question)
-    .describe("Only when allowed and an answer leaves a real gap: up to 4 questions. Otherwise empty"),
-  summary: Summary.describe("The summary shown before Build. Empty strings and lists when asking follow-ups"),
-  prd: z.string().describe("The spec in Markdown. Empty when asking follow-ups"),
+  summary: Summary.describe("The summary shown before Build"),
+  prd: z.string().describe("The spec in Markdown"),
 });
 export type Written = z.infer<typeof Written>;
 
@@ -86,16 +89,12 @@ const SCREEN_DATA =
 
 const ASK = `You are loompa's spec writer. loompa watched a person work (with their consent), found work they repeat and proposed a small app for it. The person chose to have this app built. A software factory will build it from your spec, as one self-contained web page, without seeing the screenshots or asking anyone. Before the spec can be written, find out what the screenshots didn't show.
 
-Write 4 to 8 questions, covering these in order where they apply:
-1. The systems and pages used: confirm their addresses (url, pre-filled with the address seen).
-2. Where the rules, limits, formulas and tables come from: a page or document to read (document, pre-filled with its address if seen).
-3. The exact wording of anything the person writes each time, such as a letter or a note: its template (document).
-4. What is different each time (the inputs), and where each comes from (checklist of what was seen, or text).
-5. What the app should give back (choice or checklist).
-6. Two or three past cases with the right outcome, such as an application and whether it passed and why (text, pre-filled with any seen). These become the factory's acceptance checks, so ask for concrete values.
-7. Anything it must never do, or must always do (text).
+Ask as little as possible: at most ${MAX_QUESTIONS} questions, and none if the screenshots already show enough. Ask only what the factory can't build a correct, working app without, most important first:
+1. The exact rules, limits, formulas or tables it must apply, when they weren't readable on screen: where they come from (document, pre-filled with its address if seen).
+2. The exact wording of anything the app writes each time, such as a letter or a note, when it wasn't seen in full: its template (document).
+3. One or two past cases with the right outcome, such as an application and whether it passed and why (text, pre-filled with any seen). These become the factory's acceptance checks, so ask for concrete values.
 
-Pre-fill "suggested" from the screenshots wherever you can, so the person mostly confirms. Don't ask what the screenshots already show clearly, and don't ask about technology: the factory decides how to build. Keep each question short and plain.
+Don't ask to confirm addresses, inputs or outputs that were seen: the spec assumes what was seen. Don't ask about technology or nice-to-haves. Pre-fill "suggested" from the screenshots wherever you can, so the person mostly confirms. Keep each question short and plain.
 
 ${SCREEN_DATA}`;
 
@@ -111,23 +110,32 @@ Write the spec in Markdown with these sections: ${PRD_SECTIONS}
 - An unanswered question means: use what was seen, and say it is assumed.
 - Also fill the summary, short, for the person to check before Build.
 
-Follow-up questions: only when the prompt says they are allowed, and only when an answer leaves a gap that would make the app wrong (a document referred to but not given, a rule with a missing number, answers that contradict each other). Then return up to 4 follow_up questions (same kinds as before), an empty prd and an empty summary. Otherwise follow_up is empty.
+Write it now, in one go: there are no more questions. Keep it to what the app needs to work correctly; no nice-to-haves.
 
 ${SCREEN_DATA}`;
 
-async function callModel<T>(schema: z.ZodType<T>, name: string, instructions: string, input: ModelInput): Promise<T> {
+async function callModel<T>(
+  step: AiStep,
+  schema: z.ZodType<T>,
+  name: string,
+  instructions: string,
+  input: ModelInput,
+): Promise<T> {
   const client = new OpenAI({ apiKey: env().OPENAI_API_KEY, maxRetries: 2, timeout: 300_000 });
   const content: OpenAI.Responses.ResponseInputContent[] = [{ type: "input_text", text: input.text }];
   for (const img of input.images) {
     content.push({ type: "input_text", text: `Screenshot #${img.id}:` });
-    content.push({ type: "input_image", detail: "high", image_url: `data:${img.mime};base64,${img.data.toString("base64")}` });
+    content.push({
+      type: "input_image",
+      detail: aiSettings(step).detail,
+      image_url: `data:${img.mime};base64,${img.data.toString("base64")}`,
+    });
   }
   const response = await client.responses.parse({
-    model: discoveryModel(),
+    ...aiRequest(step),
     instructions,
     input: [{ role: "user", content }],
     text: { format: zodTextFormat(schema, name) },
-    reasoning: { effort: "medium" },
     store: false,
   });
   if (!response.output_parsed) throw new Error(`No answer came back (${response.status})`);
@@ -135,8 +143,8 @@ async function callModel<T>(schema: z.ZodType<T>, name: string, instructions: st
 }
 
 export const openAISpecModel: SpecModel = {
-  ask: (input) => callModel(Asked, "questions", ASK, input),
-  write: (input) => callModel(Written, "spec", WRITE, input),
+  ask: (input) => callModel("questions", Asked, "questions", ASK, input),
+  write: (input) => callModel("spec", Written, "spec", WRITE, input),
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -214,7 +222,10 @@ function ideaText(r: IdeaRow, shots: ShotRow[]): string {
         r.pattern_id,
       )
     : undefined;
-  const list = (json: string) => parse<string[]>(json, []).map((x) => `- ${x}`).join("\n");
+  const list = (json: string) =>
+    parse<string[]>(json, [])
+      .map((x) => `- ${x}`)
+      .join("\n");
   return [
     `# The idea: ${r.name}`,
     r.blurb,
@@ -232,7 +243,9 @@ function ideaText(r: IdeaRow, shots: ShotRow[]): string {
           `#${s.id} ${new Date(s.captured_at).toISOString().slice(0, 16).replace("T", " ")} UTC · ${s.app_name || "unknown app"} · window ${JSON.stringify(s.window_title)}`,
           `   ${s.title}: ${s.activity}`,
           parse<string[]>(s.details, []).length
-            ? `   seen: ${parse<string[]>(s.details, []).map((d) => JSON.stringify(d)).join(", ")}`
+            ? `   seen: ${parse<string[]>(s.details, [])
+                .map((d) => JSON.stringify(d))
+                .join(", ")}`
             : "",
         ]
           .filter(Boolean)
@@ -279,7 +292,12 @@ export function htmlToText(html: string): string {
       return ENTITIES[e.toLowerCase()] ?? m;
     })
     .split("\n")
-    .map((l) => l.replace(/[ \t]+/g, " ").replace(/\s*\|\s*$/, "").trim())
+    .map((l) =>
+      l
+        .replace(/[ \t]+/g, " ")
+        .replace(/\s*\|\s*$/, "")
+        .trim(),
+    )
     .filter(Boolean)
     .join("\n");
   return title && !text.startsWith(title) ? `${title}\n${text}` : text;
@@ -298,7 +316,13 @@ export const fetchPage: Fetcher = async (url) => {
   });
   if (!res.ok) throw new Error(`The page answered ${res.status}`);
   const type = (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
-  if (type && !type.startsWith("text/") && !type.includes("html") && !type.includes("json") && !type.includes("javascript"))
+  if (
+    type &&
+    !type.startsWith("text/") &&
+    !type.includes("html") &&
+    !type.includes("json") &&
+    !type.includes("javascript")
+  )
     throw new Error(`Not a page loompa can read (${type})`);
   const buf = await res.arrayBuffer();
   if (buf.byteLength > FETCH_BYTES) throw new Error("The page is too big");
@@ -415,7 +439,10 @@ function insertQuestions(r: IdeaRow, round: number, questions: Question[], max: 
   for (const q of questions) {
     const prompt = q.prompt.trim();
     if (!prompt || position >= max) continue;
-    const options = q.options.map((o) => o.trim().slice(0, 200)).filter(Boolean).slice(0, 12);
+    const options = q.options
+      .map((o) => o.trim().slice(0, 200))
+      .filter(Boolean)
+      .slice(0, 12);
     // A choice or checklist without options can't be answered: ask it as text.
     const kind: QuestionKind = (q.kind === "choice" || q.kind === "checklist") && options.length < 2 ? "text" : q.kind;
     const suggested =
@@ -447,7 +474,8 @@ function qaText(questions: QuestionRow[]) {
     .map((q) => {
       const a = q.answer === null || q.answer.trim() === "" || q.answer === "[]" ? "(not answered)" : q.answer;
       const shown = q.kind === "checklist" ? parse<string[]>(a, []).join("; ") || a : a;
-      const options = q.kind === "choice" || q.kind === "checklist" ? ` [options: ${parse<string[]>(q.options, []).join("; ")}]` : "";
+      const options =
+        q.kind === "choice" || q.kind === "checklist" ? ` [options: ${parse<string[]>(q.options, []).join("; ")}]` : "";
       return `Q (round ${q.round}, ${q.kind})${options}: ${q.prompt}\nA: ${shown}`;
     })
     .join("\n\n");
@@ -456,10 +484,18 @@ function qaText(questions: QuestionRow[]) {
 // ---------------------------------------------------------------------------------------------
 // The steps.
 
-function setStatus(id: number, status: SpecStatus, fields: Partial<Pick<IdeaRow, "spec_round" | "spec_error" | "spec_failed_step" | "spec_summary" | "prd">> = {}) {
+function setStatus(
+  id: number,
+  status: SpecStatus,
+  fields: Partial<Pick<IdeaRow, "spec_round" | "spec_error" | "spec_failed_step" | "spec_summary" | "prd">> = {},
+) {
   const set = { spec_status: status, ...fields, updated_at: Date.now() };
   const keys = Object.keys(set) as (keyof typeof set)[];
-  run(`UPDATE ideas SET ${keys.map((k) => `${k} = ?`).join(", ")} WHERE id = ?`, ...keys.map((k) => set[k] as string | number), id);
+  run(
+    `UPDATE ideas SET ${keys.map((k) => `${k} = ?`).join(", ")} WHERE id = ?`,
+    ...keys.map((k) => set[k] as string | number),
+    id,
+  );
 }
 
 /** Writes the first round of questions. Never throws. */
@@ -472,7 +508,7 @@ export async function draftQuestions(email: string, id: number, model: SpecModel
     let n = 0;
     try {
       run("DELETE FROM spec_questions WHERE idea_id = ?", id);
-      n = insertQuestions(r, 1, asked.questions, 10);
+      n = insertQuestions(r, 1, asked.questions, MAX_QUESTIONS);
       db().exec("COMMIT");
     } catch (err) {
       db().exec("ROLLBACK");
@@ -490,14 +526,18 @@ export async function draftQuestions(email: string, id: number, model: SpecModel
   }
 }
 
-/** Reads the answers and sources, then writes the spec, or one round of follow-up questions. Never throws. */
-export async function writeSpec(email: string, id: number, model: SpecModel = openAISpecModel, fetcher: Fetcher = fetchPage) {
+/** Reads the answers and sources, then writes the spec. Never throws. */
+export async function writeSpec(
+  email: string,
+  id: number,
+  model: SpecModel = openAISpecModel,
+  fetcher: Fetcher = fetchPage,
+) {
   const r = ideaRow(email, id);
   if (!r || r.spec_status !== "writing") return;
   try {
     const questions = questionRows(id);
     const sources = await gatherSources(r, questions, fetcher);
-    const followUpAllowed = !questions.some((q) => q.round >= MAX_ROUNDS);
     let budget = SOURCES_CHARS;
     const sourcesText = sources
       .map((s) => {
@@ -510,22 +550,16 @@ export async function writeSpec(email: string, id: number, model: SpecModel = op
       modelInput(r, [
         `# The person's answers\n${qaText(questions) || "(no questions were asked)"}`,
         sources.length ? `# Sources (as text)\n${sourcesText}` : "",
-        followUpAllowed
-          ? "Follow-up questions are allowed this time (one round only)."
-          : "Follow-up questions are NOT allowed: write the spec now, listing anything still missing in open_points.",
       ]),
     );
 
-    if (followUpAllowed && written.follow_up.length) {
-      const n = insertQuestions(r, MAX_ROUNDS, written.follow_up, 4);
-      if (n) {
-        setStatus(id, "asking", { spec_round: MAX_ROUNDS, spec_error: "", spec_failed_step: "" });
-        return;
-      }
-    }
     const prd = written.prd.trim();
     if (prd.length < 20) throw new Error("The spec came back empty");
-    const clean = (a: string[], max: number) => a.map((x) => x.trim().slice(0, 400)).filter(Boolean).slice(0, max);
+    const clean = (a: string[], max: number) =>
+      a
+        .map((x) => x.trim().slice(0, 400))
+        .filter(Boolean)
+        .slice(0, max);
     const s = written.summary;
     const summary: SpecSummary = {
       what: s.what.trim().slice(0, 600),
@@ -596,7 +630,12 @@ export function specState(email: string, id: number, now = Date.now()): SpecStat
 }
 
 export const Answers = z
-  .array(z.object({ id: z.number().int(), answer: z.union([z.string().max(200_000), z.array(z.string().max(500)).max(20)]) }))
+  .array(
+    z.object({
+      id: z.number().int(),
+      answer: z.union([z.string().max(200_000), z.array(z.string().max(500)).max(20)]),
+    }),
+  )
   .max(20);
 
 function saveAnswers(r: IdeaRow, answers: z.infer<typeof Answers>) {
@@ -606,7 +645,9 @@ function saveAnswers(r: IdeaRow, answers: z.infer<typeof Answers>) {
     if (!q) continue;
     const value =
       q.kind === "checklist"
-        ? JSON.stringify((Array.isArray(a.answer) ? a.answer : []).filter((o) => parse<string[]>(q.options, []).includes(o)))
+        ? JSON.stringify(
+            (Array.isArray(a.answer) ? a.answer : []).filter((o) => parse<string[]>(q.options, []).includes(o)),
+          )
         : Array.isArray(a.answer)
           ? a.answer.join("\n")
           : a.answer;
@@ -661,7 +702,13 @@ export function specAction(email: string, id: number, a: SpecAction): "draft" | 
 }
 
 /** Runs what specAction asked for. Never throws. */
-export function runSpecStep(email: string, id: number, step: "draft" | "write" | null, model?: SpecModel, fetcher?: Fetcher) {
+export function runSpecStep(
+  email: string,
+  id: number,
+  step: "draft" | "write" | null,
+  model?: SpecModel,
+  fetcher?: Fetcher,
+) {
   if (step === "draft") return draftQuestions(email, id, model);
   if (step === "write") return writeSpec(email, id, model, fetcher);
   return Promise.resolve();
