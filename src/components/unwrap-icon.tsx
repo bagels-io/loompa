@@ -1,17 +1,10 @@
-"use client";
-
-import { useEffect, useState } from "react";
-
-const FRAMES = "/landing/unwrap-frames.webp";
-
-/** The app icon unwrapping from its gold foil, once. It waits for the frames to load first, so a slow
- *  connection still sees the whole unwrap rather than only the last frame. Styles in globals.css. */
+/** The app icon unwrapping from its gold foil, once: a GIF that plays a single time and stays on the open
+ *  icon (public/landing/unwrap.gif, from pitch/art/loompa-unwrap.png). Reduced motion: the still icon. */
 export function UnwrapIcon({ label, className = "" }: { label: string; className?: string }) {
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    const img = new Image();
-    img.onload = () => setReady(true);
-    img.src = FRAMES;
-  }, []);
-  return <div role="img" aria-label={label} className={`unwrap-icon ${ready ? "unwrap-play" : ""} ${className}`} />;
+  return (
+    <picture className="shrink-0">
+      <source srcSet="/icon.png" media="(prefers-reduced-motion: reduce)" />
+      <img src="/landing/unwrap.gif" alt={label} width={384} height={384} fetchPriority="high" className={className} />
+    </picture>
+  );
 }
