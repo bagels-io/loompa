@@ -23,11 +23,15 @@ export default function Landing() {
       </SiteHeader>
 
       <main className="flex flex-1 flex-col items-center justify-center gap-6 px-5 pb-8 text-center">
+        <p className="text-sm font-medium tracking-[0.2em] text-amber-700 uppercase">Pure imagination</p>
         <h1 className="max-w-3xl text-5xl font-semibold tracking-tight text-balance sm:text-7xl">
           Your work is the prompt.
         </h1>
         <p className="max-w-xl text-lg text-balance text-muted-foreground sm:text-xl">
           {site.name} watches how you work and builds the little apps that make it easier.
+        </p>
+        <p className="max-w-xl text-base font-medium text-balance sm:text-lg">
+          If you can do it twice, {site.name} can build it once.
         </p>
         <div className="flex flex-col items-center gap-3">
           <a href={site.macDownload} className={buttonVariants({ size: "lg" })}>
