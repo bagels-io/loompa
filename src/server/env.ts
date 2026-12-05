@@ -16,6 +16,8 @@ const schema = z
     // AI descriptions of screenshots (src/server/analysis.ts). Off when there is no key.
     OPENAI_API_KEY: z.string().default(""),
     ANALYSIS_MODEL: z.string().default("gpt-5.4-mini"),
+    // Looking for ideas across a week of screenshots (src/server/discovery.ts): one bigger call per run.
+    DISCOVERY_MODEL: z.string().default("gpt-5.4"),
     // The software factory's worker sends this as a bearer token (src/server/builds.ts). Off when empty.
     FACTORY_TOKEN: z.string().default(""),
     BAGELS_GATE_RESOLVE: z.string().default(""),
