@@ -40,7 +40,8 @@ Options for new, resume and work:
   --stop-after <s>   stop after triage or planning (1 or 2 also work)
   --stack static     build plain HTML, JS and CSS files instead of a Vite + React app (new only)
   --widget           ship one self-contained file for a sandboxed iframe in a host app, tested at widget size (new only)
-  --name, --description, --source   what the host shows on the widget's card, and where the request came from (new only)`;
+  --name, --description, --source   what the host shows on the widget's card, and where the request came from (new only)
+  --host <url>       the site the widget will run in: the app's reads of paths on that site go there while it is built and tested`;
 
 function flags(argv: string[]) {
   const pos: string[] = [];
@@ -75,6 +76,7 @@ async function main() {
     if (exists(run.seed)) throw new Error(`Run ${id} already exists. Use: factory resume ${id}`);
     write(run.seed, seed.trim() + "\n"); // kept exactly as typed; every later agent reads these words, not a summary
     const str = (k: string) => (typeof opt[k] === "string" ? (opt[k] as string) : undefined);
+    if (str("host")) process.env.SOFTFAC_HOST = str("host");
     saveState(run, { ...loadState(run), stack: opt.stack === "static" ? "static" : "vite", widget: opt.widget === true, stage: "intake", intake: { from: typeof opt.from === "string" ? path.basename(opt.from) : "typed", at: new Date().toISOString(), name: str("name"), description: str("description"), source: str("source") } });
     log(`\nIntake  Work item ${id} from ${typeof opt.from === "string" ? path.basename(opt.from) : "the typed request"}: ${seed.trim().split("\n").find((l) => l.trim() && !l.startsWith("#"))?.slice(0, 100) ?? ""}`);
     await pipeline(id, opt);

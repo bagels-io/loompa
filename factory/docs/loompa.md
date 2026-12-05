@@ -182,6 +182,13 @@ On a small machine, lower `"testers"` in `factory.config.json` (each tester is o
 
 It makes no difference to loompa where the worker runs: a laptop today, a server tomorrow. The apps, their saved data and the evidence live in loompa's database either way. The worker's own `runs/` folder keeps the full record of each build (every agent's transcript, every screenshot).
 
+## Apps that read other systems
+
+An app can read the pages and data files a spec names, when it runs: a path on loompa's own site (such as
+`/demo/kestrel-falls/data.js`) always works, and another site works only if it allows it. It cannot log in or change
+anything there. While the factory builds and tests, the builder's dev server and the test server pass those reads on to
+the host the worker builds for (`--url`, or `SOFTFAC_HOST`), so the app is checked against the data it will read in use.
+
 ## What the widget is
 
 - **One HTML file**, everything inline (about 200 to 300 KB): nothing else to host.
