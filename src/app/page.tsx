@@ -5,7 +5,7 @@ import { GitHubIcon, Glow, SiteHeader } from "@/components/site-header";
 import { buttonVariants } from "@/components/ui/button";
 import { site } from "@/lib/site";
 
-// The public landing page: the pitch, then the 90-second video (or a placeholder until it's ready). Everything else (the app, at /app) sits behind the login gate.
+// The public landing page: the pitch, how it works in three steps with real screenshots, then the 90-second video (or a placeholder until it's ready). Everything else (the app, at /app) sits behind the login gate.
 export default function Landing() {
   return (
     <div className="relative flex min-h-dvh flex-col overflow-hidden">
@@ -50,9 +50,60 @@ export default function Landing() {
             </a>
           </div>
         </div>
+        <HowItWorks />
         <PitchVideo />
       </main>
     </div>
+  );
+}
+
+const STEPS = [
+  {
+    title: "It watches the work",
+    text: "With consent, a small Mac app takes a screenshot every few minutes. AI reads each one: the system, the task, the details. Sensitive screens are left out.",
+    image: "/landing/activity.webp",
+    alt: "loompa's Activity tab: a permit clerk's morning, each screenshot described: checking an application, looking up a parcel, reading the zoning code.",
+  },
+  {
+    title: "It spots the opportunities",
+    text: "It groups the screenshots into patterns of repeated work, with how often and how long, and proposes the app each one points to, graded for impact, effort and confidence.",
+    image: "/landing/ideas.webp",
+    alt: "loompa's Ideas tab: a permit checker idea graded five chocolate bars for impact, one Oompa-Loompa for effort and five eyes for confidence.",
+  },
+  {
+    title: "It builds the apps",
+    text: "Approve an idea and confirm a few pre-filled answers. The factory writes the spec from the team's own rules, builds the app, tests it and adds it to the library.",
+    image: "/landing/app.webp",
+    alt: "A permit intake app loompa built: the address and parcel match, all attachments are there, the height does not comply and the lot coverage complies.",
+  },
+] as const;
+
+/** From start to finish in three steps, each with a real screenshot. */
+function HowItWorks() {
+  return (
+    <section aria-labelledby="how" className="grid w-full max-w-6xl gap-8">
+      <h2 id="how" className="text-center font-heading text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+        From the work people do to the apps that help them
+      </h2>
+      <ol className="grid gap-8 md:grid-cols-3 md:gap-6">
+        {STEPS.map((s, i) => (
+          <li key={s.title} className="grid content-start gap-4">
+            <div className="overflow-hidden rounded-2xl border bg-card shadow-lg">
+              <Image src={s.image} alt={s.alt} width={960} height={720} className="aspect-[4/3] w-full object-cover" />
+            </div>
+            <div className="grid gap-1.5">
+              <h3 className="flex items-center gap-3 text-lg font-semibold">
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-sm text-primary-foreground">
+                  {i + 1}
+                </span>
+                {s.title}
+              </h3>
+              <p className="text-muted-foreground">{s.text}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
