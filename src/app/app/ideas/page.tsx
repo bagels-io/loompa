@@ -94,7 +94,7 @@ async function Signals() {
           <ul className="grid gap-3" aria-label="Patterns">
             {patterns.map((p) => (
               <li key={p.id} className="flex items-start gap-2 text-sm">
-                <Repeat className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden />
+                <Repeat className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
                 <span className="grid min-w-0 gap-0.5">
                   <span>
                     <span className="font-medium">{p.name}</span>

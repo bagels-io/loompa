@@ -12,7 +12,11 @@
   --color-warning: var(--warning);
   --color-info: var(--info);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-heading: var(--font-fraunces);
+  --font-serif: var(--font-fraunces);
+  --color-plum: var(--plum);
+  --color-gold: var(--gold);
+  --color-lavender: var(--lavender);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -52,41 +56,46 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  /* loompa palette. Gold is for rare moments (a new idea, a quick win): use it sparingly. */
+  --plum: #261433; /* Midnight Plum: dark surfaces (the menu bar) */
+  --gold: #e9bc62; /* Golden Ticket: special actions */
+  --lavender: #e9ddf5; /* Soft Lavender: subtle highlights */
+
+  --background: #faf7ef; /* Vanilla Cream */
+  --foreground: #302326; /* Dark Chocolate */
+  --card: #fffdf8;
+  --card-foreground: #302326;
+  --popover: #fffdf8;
+  --popover-foreground: #302326;
+  --primary: #652c90; /* Wonka Purple */
+  --primary-foreground: #faf7ef;
+  --secondary: #e9ddf5;
+  --secondary-foreground: #261433;
+  --muted: #f1eaf1;
+  --muted-foreground: #6e5d6b;
+  --accent: #e9ddf5;
+  --accent-foreground: #261433;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
+  --border: #e6dbe3;
+  --input: #dccfdb;
+  --ring: #652c90;
+  --chart-1: #652c90;
+  --chart-2: #e9bc62;
+  --chart-3: #9b6cc0;
+  --chart-4: #261433;
+  --chart-5: #c9b3df;
+  --radius: 0.75rem;
   --success: oklch(0.527 0.154 150.069);
   --warning: oklch(0.555 0.163 48.998);
   --info: oklch(0.546 0.245 262.881);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar: #fffdf8;
+  --sidebar-foreground: #302326;
+  --sidebar-primary: #652c90;
+  --sidebar-primary-foreground: #faf7ef;
+  --sidebar-accent: #e9ddf5;
+  --sidebar-accent-foreground: #261433;
+  --sidebar-border: #e6dbe3;
+  --sidebar-ring: #652c90;
 }
 
 .dark {
@@ -139,5 +148,9 @@
   }
   html {
     @apply font-sans;
+  }
+  /* Page titles in the playful serif; everything else stays in the clean sans. */
+  h1 {
+    @apply font-heading;
   }
 }

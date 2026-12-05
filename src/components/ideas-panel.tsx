@@ -16,6 +16,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { GRADES, Grade, type GradeKind } from "@/components/grade-icons";
+import { confidenceGrade, effortGrade, impactGrade, isQuickWin, rank } from "@/lib/grades";
 import type { DiscoveryState, Idea } from "@/server/discovery";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -143,12 +145,13 @@ export function IdeasPanel({ initial }: { initial: DiscoveryState }) {
     <div className="grid gap-4">
       <div className="grid gap-3 rounded-2xl border bg-card/70 p-4 shadow-xs backdrop-blur">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-          <Button onClick={look} disabled={!state.enabled || running || pending === "run"} size="lg">
-            {running || pending === "run" ? (
-              <Loader2 className="animate-spin" aria-hidden />
-            ) : (
-              <Sparkles aria-hidden />
-            )}
+          <Button
+            onClick={look}
+            disabled={!state.enabled || running || pending === "run"}
+            size="lg"
+            className="bg-gold text-plum hover:bg-gold/85"
+          >
+            {running || pending === "run" ? <Loader2 className="animate-spin" aria-hidden /> : <Sparkles aria-hidden />}
             {running ? "Looking…" : "Look for ideas"}
           </Button>
           <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
@@ -194,11 +197,14 @@ export function IdeasPanel({ initial }: { initial: DiscoveryState }) {
       </div>
 
       {state.ideas.length > 0 ? (
-        <ul className="grid gap-4 lg:grid-cols-2" aria-label="Ideas">
-          {state.ideas.map((idea) => (
-            <IdeaCard key={idea.id} idea={idea} busy={pending === idea.id} onDecide={(a) => decide(idea, a)} />
-          ))}
-        </ul>
+        <>
+          <GradeKey />
+          <ul className="grid gap-4 lg:grid-cols-2" aria-label="Ideas">
+            {rank(state.ideas).map((idea) => (
+              <IdeaCard key={idea.id} idea={idea} busy={pending === idea.id} onDecide={(a) => decide(idea, a)} />
+            ))}
+          </ul>
+        </>
       ) : (
         run?.status === "done" &&
         run.screenshots > 0 && (
@@ -270,17 +276,23 @@ function IdeaCard({
 }) {
   const p = idea.pattern;
   const each = p && p.times_seen ? Math.round((p.minutes_observed / p.times_seen) * 10) / 10 : 0;
+  const impact = impactGrade(idea.hours_per_month);
+  const effort = effortGrade(idea.complexity);
+  const confidence = confidenceGrade(idea.confidence, p?.times_seen);
   return (
     <li className="grid content-start gap-3 rounded-2xl border bg-card/80 p-4 shadow-xs backdrop-blur">
       <div className="grid gap-1">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <h3 className="text-base font-semibold">{idea.name}</h3>
-          <div className="flex gap-1.5">
-            <Badge variant="secondary">{idea.confidence} confidence</Badge>
-            <Badge variant="outline">{idea.complexity === "low" ? "simple" : `${idea.complexity} effort`}</Badge>
-          </div>
+          {isQuickWin(impact.score, effort.score) && <Badge className="bg-gold text-plum">Quick win</Badge>}
         </div>
         <p className="text-sm">{idea.blurb}</p>
+      </div>
+
+      <div className="grid gap-2 rounded-xl border bg-background/50 p-3">
+        <Grade kind="impact" score={impact.score} why={impact.why} />
+        <Grade kind="effort" score={effort.score} why={effort.why} />
+        <Grade kind="confidence" score={confidence.score} why={confidence.why} />
       </div>
 
       {p && (
@@ -376,5 +388,22 @@ function IdeaCard({
         </div>
       )}
     </li>
+  );
+}
+
+/** What the grades on each card mean, with their icons. */
+function GradeKey() {
+  return (
+    <dl className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-muted-foreground">
+      {(Object.keys(GRADES) as GradeKind[]).map((k) => (
+        <div key={k} className="flex items-center gap-1.5">
+          <dt className="flex items-center gap-1 font-medium text-foreground">
+            {GRADES[k].icon({})}
+            {GRADES[k].label}
+          </dt>
+          <dd>{GRADES[k].hint.toLowerCase()}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

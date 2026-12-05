@@ -14,7 +14,7 @@ const TABS = [
 export function AppTabs() {
   const path = usePathname();
   return (
-    <div className="flex items-center gap-0.5 rounded-full border bg-background/70 p-0.5 text-sm">
+    <div className="flex items-center gap-0.5 rounded-full border border-white/15 bg-white/5 p-0.5 text-sm">
       {TABS.map((t) => {
         const active = t.href === "/app" ? path === "/app" : path.startsWith(t.href);
         return (
@@ -24,7 +24,7 @@ export function AppTabs() {
             aria-current={active ? "page" : undefined}
             className={cn(
               "rounded-full px-3 py-1 font-medium transition-colors",
-              active ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
+              active ? "bg-lavender text-plum" : "text-lavender/75 hover:text-white",
             )}
           >
             {t.label}
