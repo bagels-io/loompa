@@ -21,7 +21,7 @@ Independent testers ran these checks in a browser against this exact code:
 The app's source is in this folder. Read all of the app's own code (start with `index.html` and `src/`). Skip `node_modules/`, `dist/` and `spec/` (the requirements and test evidence).
 
 Look for:
-1. Security: user input put into the page as HTML (`innerHTML`, `dangerouslySetInnerHTML`, `document.write`), `eval` or `new Function`, requests to outside addresses (a widget may read only the addresses its request lists under "## Data sources", only through `src/source.ts`: any other request is a finding), keys or secrets in the code.
+1. Security: user input put into the page as HTML (`innerHTML`, `dangerouslySetInnerHTML`, `document.write`), `eval` or `new Function`, requests to addresses the request doesn't name (a widget may read, with GET only, the paths on its host and the addresses its request names; another site's address goes through `src/source.ts`: anything else is a finding), keys or secrets in the code.
 2. Logic against the requirements: for every rule and calculation, compare the code with the requirement and the plan: limits, which side of a boundary counts, rounding, dates and time zones, units. The tests cover examples; you cover the rule itself.
 3. Crashes and dead ends: empty, zero, negative, very large or non-numeric input; anything that leaves the user stuck or shows a wrong result without warning.
 4. Anything a requirement asks for that the code does not do at all.

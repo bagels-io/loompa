@@ -132,7 +132,8 @@ An app that has to remember something (an edited rules table, a history) keeps i
 
 `manifest.uses_saved_data` says whether this widget calls them.
 
-A widget may also read the data sources its request lists under `## Data sources`, through `src/source.ts`:
+A widget reads an address on another site (which rarely lets a page read it directly) through `src/source.ts`, for
+the addresses its request lists under `## Data sources`:
 `GET /api/apps/<id>/source?url=<address>` next to its own address. The host reads the address for it and answers
 with what came back (JSON, HTML or text), or `403 { "error" }` for an address that isn't listed. The factory's test
 server answers the same call for the listed addresses.
@@ -186,6 +187,13 @@ bin/factory worker --url https://<loompa host> --token <FACTORY_TOKEN>
 On a small machine, lower `"testers"` in `factory.config.json` (each tester is one headless browser; the default is 4) and `"minScenariosPerRequirement"` (default 4) to trade checks for speed. A build of a small app took 8 to 15 minutes on a laptop with 4 testers.
 
 It makes no difference to loompa where the worker runs: a laptop today, a server tomorrow. The apps, their saved data and the evidence live in loompa's database either way. The worker's own `runs/` folder keeps the full record of each build (every agent's transcript, every screenshot).
+
+## Apps that read other systems
+
+An app can read the pages and data files a spec names, when it runs: a path on loompa's own site (such as
+`/demo/kestrel-falls/data.js`) always works, and another site works only if it allows it. It cannot log in or change
+anything there. While the factory builds and tests, the builder's dev server and the test server pass those reads on to
+the host the worker builds for (`--url`, or `SOFTFAC_HOST`), so the app is checked against the data it will read in use.
 
 ## What the widget is
 

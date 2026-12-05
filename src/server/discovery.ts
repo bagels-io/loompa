@@ -221,8 +221,9 @@ export type Refined = z.infer<typeof Refined>;
 function PRD_GUIDE() {
   return [
     "A first draft of the product requirements document, in Markdown, for a software factory that builds the app as",
-    "one self-contained web page. Sections: ## Problem, ## Users, ## What it does (numbered features), ## Data sources",
-    "(each system the app reads directly: address, what it holds; the person types or pastes the rest), ## Inputs,",
+    "one self-contained web page that reads the systems it needs itself. Sections: ## Problem, ## Users, ## What it does",
+    "(numbered features), ## Data sources (each system the app reads: address, what it holds; the person types or",
+    "pastes the rest), ## Inputs,",
     "## Rules (every rule, limit, formula and lookup table seen, with exact numbers and units), ## Wording (exact text",
     "of anything the app must write, with placeholders), ## Acceptance checks (at least 3, each with concrete inputs",
     "from the screenshots and the exact expected result), ## Out of scope. Use only facts seen in the screenshots;",
@@ -898,7 +899,8 @@ export function approveIdea(email: string, id: number): Idea {
   const build = queueBuild(email, { idea_id: r.id, name: r.name, blurb: r.blurb, prd: r.prd });
   run("UPDATE ideas SET status = 'approved', build_id = ?, updated_at = ? WHERE id = ?", build.id, Date.now(), id);
   // The spec's data sources become the addresses the built app may read through loompa.
-  for (const s of parse<{ address: string; holds: string }[]>(r.spec_sources ?? "", []))
+  // (Paths on loompa's own site are read directly and need no entry.)
+  for (const s of parse<{ address: string; holds: string }[]>(r.spec_sources ?? "", []).filter((x) => /^https?:/.test(x.address)))
     run("INSERT OR IGNORE INTO app_sources (build_id, url, holds) VALUES (?, ?, ?)", build.id, s.address, s.holds);
   return toIdea(get<IdeaRow>("SELECT * FROM ideas WHERE id = ?", id)!);
 }

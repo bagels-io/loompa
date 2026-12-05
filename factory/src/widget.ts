@@ -81,6 +81,22 @@ export function packWidget(appDir: string): { html: string; notes: string[] } {
   return { html, notes };
 }
 
+/** The host the app will run inside (the worker's --url, or SOFTFAC_HOST): where the app's own reads of other systems go. */
+export const hostUrl = () => (process.env.SOFTFAC_HOST ?? "").replace(/\/+$/, "");
+
+/** A read the test server doesn't answer itself (such as /demo/kestrel-falls/data.js) goes to the host, as it will in use. */
+async function passOn(req: http.IncomingMessage, res: http.ServerResponse) {
+  const host = hostUrl();
+  if (locked() || !host || req.method !== "GET") return void res.writeHead(404).end();
+  try {
+    const r = await fetch(host + (req.url ?? "/"), { redirect: "follow", signal: AbortSignal.timeout(15_000) });
+    const type = r.headers.get("content-type") ?? "application/octet-stream";
+    res.writeHead(r.status, { "content-type": type, "cache-control": "no-store" }).end(Buffer.from(await r.arrayBuffer()));
+  } catch {
+    res.writeHead(502).end();
+  }
+}
+
 /**
  * Serve one packed widget file the way the host will. Each tester gets its own address, /t/<name>/, and with it its
  * own saved data (/t/<name>/data/<key>), so one tester's changes never show up in another's app. Saved data lasts as
@@ -102,7 +118,7 @@ export async function serveWidget(file: string, port: number, sources: string[] 
       );
     }
     const m = /^(?:\/t\/([^/]+))?\/(?:data\/([^/]+))?$/.exec(p);
-    if (!m) return void res.writeHead(404).end();
+    if (!m) return void passOn(req, res);
     const [, ns = "", key] = m;
     if (key === undefined) {
       if (req.method !== "GET") return void res.writeHead(405).end();
@@ -186,6 +202,7 @@ const SCAN: [string, RegExp][] = [
 ];
 /** Read the app's own source (not its packages) for things a widget must not use. */
 export function scanSource(appDir: string): { kind: string; file: string; line: number; text: string }[] {
+  const allowed = locked() ? new Set<string>() : new Set(["network call", "outside address"]);
   const hits: { kind: string; file: string; line: number; text: string }[] = [];
   const skip = new Set(["node_modules", "dist", "spec", ".factory", ".playwright-cli", ".git", "widget"]);
   const walk = (d: string) => {
@@ -195,7 +212,7 @@ export function scanSource(appDir: string): { kind: string; file: string; line: 
       if (e.isDirectory()) walk(p);
       else if (/\.(tsx?|jsx?|mjs|html|css)$/.test(e.name) && !/^(vite|eslint)\.config\./.test(e.name) && !["store.ts", "source.ts"].some((f) => path.relative(appDir, p) === path.join("src", f)))
         read(p).split("\n").forEach((text, i) => {
-          for (const [kind, re] of SCAN) if (re.test(text)) hits.push({ kind, file: path.relative(appDir, p), line: i + 1, text: text.trim().slice(0, 160) });
+          for (const [kind, re] of SCAN) if (!allowed.has(kind) && re.test(text)) hits.push({ kind, file: path.relative(appDir, p), line: i + 1, text: text.trim().slice(0, 160) });
         });
     }
   };

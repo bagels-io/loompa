@@ -282,6 +282,7 @@ describe("finalize: questions, then the spec", () => {
           { address: "http://city.test/demo/data.js", holds: "Applications", format: "text" },
           { address: "http://city.test/demo/data.js#again", holds: "Duplicate", format: "text" },
           { address: "file:///etc/passwd", holds: "Not allowed", format: "text" },
+          { address: "/demo/kestrel-falls/data.js#x", holds: "On loompa's own site", format: "text" },
         ],
       }),
     ]);
@@ -292,7 +293,10 @@ describe("finalize: questions, then the spec", () => {
     expect(m.write.mock.calls[0][0].text).toContain('height_m: 8.4');
 
     const s = specState(USER, ideaId);
-    expect(s.data_sources).toEqual([{ address: "http://city.test/demo/data.js", holds: "Applications", format: "text" }]);
+    expect(s.data_sources).toEqual([
+      { address: "http://city.test/demo/data.js", holds: "Applications", format: "text" },
+      { address: "/demo/kestrel-falls/data.js", holds: "On loompa's own site", format: "text" },
+    ]);
     specAction(USER, ideaId, { action: "build" });
     const build = specState(USER, ideaId).build_id;
     expect(all("SELECT url, holds FROM app_sources WHERE build_id = ?", build)).toEqual([

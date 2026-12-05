@@ -39,6 +39,9 @@ function statusOf(id: string) {
 
 export async function runWorker(opt: { url: string; token?: string; once?: boolean; pollSeconds?: number }) {
   const base = opt.url.replace(/\/+$/, "");
+  // Apps can read other systems on the host's own site: the builder's dev server and the test server send those
+  // reads here, so the app is built and tested against the data it will read in use.
+  process.env.SOFTFAC_HOST ??= base;
   const headers: Record<string, string> = { "content-type": "application/json", ...(opt.token ? { authorization: `Bearer ${opt.token}` } : {}) };
   const post = async (p: string, body: unknown) => {
     try {

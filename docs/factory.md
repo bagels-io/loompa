@@ -78,7 +78,8 @@ acceptance checks with concrete inputs and the expected result (each becomes a c
 ## Data sources
 
 A spec can list systems the app reads under `## Data sources` (Finalize finds them; see
-`src/server/playbook.ts`). The addresses are kept in `ideas.spec_sources` and copied to `app_sources` when the
+`src/server/playbook.ts`). A path on loompa's own site (such as `/demo/...`) the app reads directly. Full addresses
+on other sites are kept in `ideas.spec_sources` and copied to `app_sources` when the
 idea is built. The app reads them with `readSource()` from the factory's `template-widget/src/source.ts`, which
 calls `source?url=` next to its own address; `src/server/sources.ts` serves only addresses with the same origin
 and path as a listed one (the query may differ), sends nothing of the person's (no cookies), follows no

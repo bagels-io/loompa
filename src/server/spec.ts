@@ -83,7 +83,7 @@ const Summary = z.object({
 export type SpecSummary = z.infer<typeof Summary>;
 
 const DataSource = z.object({
-  address: z.string().describe("The full http(s) address the app reads, as in the spec's ## Data sources"),
+  address: z.string().describe("The address the app reads, as in the spec's ## Data sources: a full http(s) address, or a path on loompa's own site"),
   holds: z.string().describe("What it holds, briefly"),
   format: z.string().describe("json, html or text"),
 });
@@ -133,7 +133,7 @@ const WRITE = `You are loompa's spec writer. A software factory will build a sma
 
 The app removes work; it doesn't just record it. ${REMOVES_WORK} Follow the kinds of work given in the input: build the app each kind's "Removes the work by" describes, and add the sections each kind's "Spec" names. If the person's answers chose a better app than the idea first proposed, write that one.
 
-Data sources: the app may read the systems the person reads by hand, through loompa. It fetches \`source?url=<the address, URL-encoded>\` relative to its own address and gets back the page or data as it is (JSON, HTML or text); loompa lets it read only the addresses listed in ## Data sources and in "sources". So list every address the app reads there, exactly (an address with a query or #fragment for one record is written as the base address plus how to form the rest), with how to get each field from what comes back. Use the sources' text below to see their real structure: for a page that draws itself from a script, the data is in that script (for example a JavaScript object with the records), so name the script's address as the source and say how to read the records from it. A source that couldn't be read can still be listed when the screenshots show its address and contents; say what is assumed. The person can always paste or type the values instead.
+Data sources: the app reads the systems the person reads by hand, when it runs, instead of the person copying values across. It can't log in to or change anything. List every address it reads under ## Data sources and in "sources", exactly, with what it holds and how to get each field from what comes back (a JSON path, or the label or table column on the page); an address with a query or #fragment for one record is written as the base address plus how to form the rest. Addresses on loompa's own site (named in the input) are written as a path, such as /demo/...: the app reads those directly. Any other site is read through loompa, which lets the app read only the listed addresses. Use the sources' text below to see their real structure: for a page that draws itself from a script, the data is in that script (for example a JavaScript object with the records), so name the script's address as the source and say how to read the records from it. A source that couldn't be read can still be listed when the screenshots show its address and contents; say what is assumed. The person can always paste or type the values instead.
 
 You get the idea, its kinds of work, what was seen in the screenshots, the person's answers, and the pages, data and documents they pointed to, as text.
 
@@ -676,6 +676,7 @@ export async function writeSpec(
       ...modelInput(
         r,
         [
+          env().APP_URL ? `loompa's own site: ${new URL(env().APP_URL!).origin}` : "",
           `# The person's answers\n${qaText(questions) || "(no questions were asked)"}`,
           sources.length ? `# Sources (as text)\n${sourcesText}` : "",
           unreadText,
@@ -717,12 +718,19 @@ export async function writeSpec(
   }
 }
 
-/** The data sources the spec names, checked: http(s) addresses only, no duplicates, at most MAX_SOURCES. */
+/** The data sources the spec names, checked: http(s) addresses and paths on loompa's own site, no duplicates, at most MAX_SOURCES. */
 export function dataSources(list: z.infer<typeof DataSource>[]) {
   const out: { address: string; holds: string; format: string }[] = [];
   for (const x of list) {
+    const path = x.address.trim().split("#")[0];
+    // A path on loompa's own site: the app reads it directly.
+    if (/^\/(?!\/)[^\s]*$/.test(path)) {
+      if (!out.some((o) => o.address === path))
+        out.push({ address: path, holds: x.holds.trim().slice(0, 200), format: x.format.trim().slice(0, 20) });
+      continue;
+    }
     try {
-      const u = new URL(x.address.trim());
+      const u = new URL(path);
       if ((u.protocol !== "http:" && u.protocol !== "https:") || u.username || u.password) continue;
       u.hash = "";
       if (out.some((o) => o.address === u.href)) continue;
