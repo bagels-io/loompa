@@ -6,7 +6,7 @@ import { runAgent } from "./agent.ts";
 import type { AgentResult } from "./agent.ts";
 import { buildApp, freePort, installDeps, serve, sh } from "./app.ts";
 import { ROOT, cfg, copyDir, exists, getStack, isWidget, loadState, log, prompt, read, readJson, saveState, templateDir, toYaml, write, writeJson, writeYaml } from "./util.ts";
-import { keepWidget, locked, packWidget, serveWidget } from "./widget.ts";
+import { dataSources, keepWidget, locked, packWidget, serveWidget } from "./widget.ts";
 import type { Run } from "./util.ts";
 import type { Spec } from "./step1.ts";
 import type { Loaded, Scenario } from "./step2.ts";
@@ -113,7 +113,7 @@ export async function testWorkspace(ctx: Pick<LoopCtx, "run" | "spec" | "hiddenI
       return summarize(name, ctx.spec, scenarios, ctx.hiddenIds, null, { ok: false, output: `The app built, but it cannot be packed into one self-contained file: ${packed.notes.join("; ")}. A widget must not depend on separate files: inline what it needs.` }, secs());
     }
     write(path.join(dir, "widget.html"), packed.html);
-    app = await serveWidget(path.join(dir, "widget.html"), cfg.ports.test);
+    app = await serveWidget(path.join(dir, "widget.html"), cfg.ports.test, dataSources(read(ctx.run.seed)));
   } else app = await serve(ctx.run.workspace, cfg.ports.test);
   if (!app.ok) {
     log("  The app did not start; nothing could be tested.");

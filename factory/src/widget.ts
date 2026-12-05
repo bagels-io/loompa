@@ -86,12 +86,21 @@ export function packWidget(appDir: string): { html: string; notes: string[] } {
  * own saved data (/t/<name>/data/<key>), so one tester's changes never show up in another's app. Saved data lasts as
  * long as this server, which is one round of testing: every round starts empty.
  */
-export async function serveWidget(file: string, port: number): Promise<{ ok: boolean; url: string; stop: () => void; out: string }> {
+export async function serveWidget(file: string, port: number, sources: string[] = []): Promise<{ ok: boolean; url: string; stop: () => void; out: string }> {
   freePort(port);
   const stores = new Map<string, Map<string, string>>();
   const json = (res: http.ServerResponse, code: number, body = "{}") => res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" }).end(body);
   const server = http.createServer((req, res) => {
-    const p = new URL(req.url ?? "/", "http://x").pathname;
+    const u = new URL(req.url ?? "/", "http://x");
+    const p = u.pathname;
+    // A data source, read for the app as the host does: only the request's listed addresses (same origin and path).
+    if (/^(?:\/t\/[^/]+)?\/source$/.test(p)) {
+      if (req.method !== "GET" || locked()) return void res.writeHead(404).end();
+      return void readListedSource(u.searchParams.get("url"), sources).then(
+        (r) => res.writeHead(r.status, { "content-type": r.type, "cache-control": "no-store" }).end(r.body),
+        (e: Error) => json(res, /not listed/.test(e.message) ? 403 : 502, JSON.stringify({ error: e.message })),
+      );
+    }
     const m = /^(?:\/t\/([^/]+))?\/(?:data\/([^/]+))?$/.exec(p);
     if (!m) return void res.writeHead(404).end();
     const [, ns = "", key] = m;
@@ -129,6 +138,37 @@ export async function serveWidget(file: string, port: number): Promise<{ ok: boo
   });
 }
 
+/** The addresses listed under "## Data sources" in a request (the host's spec), for the test server to allow. */
+export function dataSources(seed: string): string[] {
+  const section = /^##\s*Data sources\s*$([\s\S]*?)(?=^##\s|(?![\s\S]))/im.exec(seed)?.[1] ?? "";
+  const urls = (section.match(/\bhttps?:\/\/[^\s<>"'`)\]|]+/gi) ?? []).map((x) => x.replace(/[.,;:]+$/, ""));
+  return [...new Set(urls)];
+}
+
+const sameSource = (a: URL, b: URL) => a.origin === b.origin && a.pathname === b.pathname;
+
+async function readListedSource(raw: string | null, sources: string[]): Promise<{ status: number; type: string; body: Buffer }> {
+  let u: URL;
+  try {
+    u = new URL(raw ?? "");
+  } catch {
+    throw new Error("not listed: give the address as ?url=");
+  }
+  const listed = sources.some((s) => {
+    try {
+      return sameSource(new URL(s), u);
+    } catch {
+      return false;
+    }
+  });
+  if (!listed || !/^https?:$/.test(u.protocol)) throw new Error("not listed under Data sources");
+  const r = await fetch(u, { redirect: "manual", signal: AbortSignal.timeout(15_000) });
+  if (r.status >= 300 && r.status < 400) throw new Error("The source answered with a redirect");
+  const body = Buffer.from(await r.arrayBuffer());
+  if (body.length > 5_000_000) throw new Error("The source's answer is too big");
+  return { status: r.status, type: r.headers.get("content-type") ?? "text/plain", body };
+}
+
 /** Testers open the app at the size it is used at. The browser tool reads this file from the folder it is run in. */
 export function setViewport(dir: string) {
   const { width, height } = size();
@@ -153,7 +193,7 @@ export function scanSource(appDir: string): { kind: string; file: string; line: 
       if (skip.has(e.name)) continue;
       const p = path.join(d, e.name);
       if (e.isDirectory()) walk(p);
-      else if (/\.(tsx?|jsx?|mjs|html|css)$/.test(e.name) && !/^(vite|eslint)\.config\./.test(e.name) && path.relative(appDir, p) !== path.join("src", "store.ts"))
+      else if (/\.(tsx?|jsx?|mjs|html|css)$/.test(e.name) && !/^(vite|eslint)\.config\./.test(e.name) && !["store.ts", "source.ts"].some((f) => path.relative(appDir, p) === path.join("src", f)))
         read(p).split("\n").forEach((text, i) => {
           for (const [kind, re] of SCAN) if (re.test(text)) hits.push({ kind, file: path.relative(appDir, p), line: i + 1, text: text.trim().slice(0, 160) });
         });
@@ -196,7 +236,7 @@ export async function publishWidget(run: Run): Promise<string | null> {
 
   // A picture of the widget at its size, for the host's card.
   const port = cfg.ports.test;
-  const app = await serveWidget(file, port);
+  const app = await serveWidget(file, port, dataSources(read(run.seed)));
   if (app.ok) {
     const session = `w-${run.id}`.replace(/[^A-Za-z0-9-]/g, "-");
     setViewport(dir);

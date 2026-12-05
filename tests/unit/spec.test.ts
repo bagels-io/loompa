@@ -5,13 +5,14 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { analyzeCapture, type Describer } from "@/server/analysis";
 import { listBuilds } from "@/server/builds";
 import { saveCapture } from "@/server/captures";
-import { get, openDb, useDb } from "@/server/db";
+import { all, get, openDb, useDb } from "@/server/db";
 import { createDevice, deviceForToken } from "@/server/devices";
-import { discoveryState, resetDiscovery, runDiscovery, startDiscovery, type Found } from "@/server/discovery";
+import { discoveryState, resetDiscovery, runDiscovery, startDiscovery, type Found, type Refiner } from "@/server/discovery";
 import {
   draftQuestions,
   htmlToText,
   pageWords,
+  pageScripts,
   specAction,
   specState,
   urlsIn,
@@ -25,6 +26,10 @@ import {
 
 const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
 const USER = "k@example.com";
+// The closer look is tested on its own; elsewhere it fails, which keeps ideas as they were found.
+const noCloserLook: Refiner = async () => {
+  throw new Error("no closer look in this test");
+};
 const PRD = "## Problem\nChecking lot coverage by hand.\n## Acceptance checks\n1. 300 m² lot, 120 m² → 40%";
 const CODE_PAGE = `<!doctype html><html><head><title>Title 17</title><style>p{}</style></head><body>
 <h1>17.20 Zone limits</h1><table><tr><th>Zone</th><th>Max coverage</th></tr><tr><td>R-1</td><td>40&nbsp;%</td></tr></table>
@@ -55,6 +60,11 @@ const found = (ids: number[]): Found => ({
       summary: "Checks an application against the zone's limits.",
       steps: ["Open application", "Look up parcel"],
       apps: ["ePermits"],
+      kinds: ["look_up", "check_rules", "write_template"],
+      inputs: ["Application: height, footprint, parcel number"],
+      rules: ["R-1: height at most 9.0 m, coverage at most 40%"],
+      outputs: ["Accept or return, with a letter"],
+      sources: [{ name: "ePermits", address: "http://city.test/portal", holds: "applications" }],
       occurrences: [{ capture_ids: ids }],
     },
   ],
@@ -65,6 +75,8 @@ const found = (ids: number[]): Found => ({
       blurb: "Checks an application against its zone's limits.",
       problem: "By hand.",
       solution: "Paste it in.",
+      kinds: ["check_rules", "write_template"],
+      removes: ["looking up the zone's limits", "typing the letter"],
       evidence_capture_ids: ids,
       minutes_saved: 1,
       times_per_week: 10,
@@ -121,6 +133,7 @@ const summary = {
 const spec = (over: Partial<Written> = {}): Written => ({
   summary,
   prd: "## Problem\nThe final spec, long enough.",
+  sources: [],
   ...over,
 });
 
@@ -166,7 +179,7 @@ describe("finalize: questions, then the spec", () => {
       model: "m",
       inputTokens: 1,
       outputTokens: 1,
-    }));
+    }), noCloserLook);
     ideaId = discoveryState(USER).ideas[0].id;
   });
 
@@ -191,8 +204,8 @@ describe("finalize: questions, then the spec", () => {
     expect(input.text).toContain('window "ePermits"');
     expect(input.images).toHaveLength(2);
 
-    // At most 3: the rest are dropped.
-    expect(s.questions.map((q) => q.kind)).toEqual(["url", "document", "checklist"]);
+    // At most MAX_QUESTIONS (4); blank ones are dropped and a choice with no options becomes text.
+    expect(s.questions.map((q) => q.kind)).toEqual(["url", "document", "checklist", "text"]);
     expect(s.questions[0].suggested).toBe("http://city.test/code.html");
     // Only real options are pre-ticked; a choice with no options becomes a text question.
     expect(s.questions[2].suggested).toEqual(["Parcel number"]);
@@ -242,6 +255,51 @@ describe("finalize: questions, then the spec", () => {
     expect(pageWords("not an address")).toEqual([]);
   });
 
+  it("asks and writes following the idea's kinds of work and the steps it removes", async () => {
+    const m = model([]);
+    await start(m);
+    const asked = m.ask.mock.calls[0][0].text;
+    expect(asked).toContain("# Its kinds of work: Check against rules, Write from a template, Look up and gather");
+    expect(asked).toContain("The steps it removes:\n- looking up the zone's limits");
+    expect(asked).toContain("Rules seen:\n- R-1: height at most 9.0 m");
+    expect(asked).toContain("ePermits: http://city.test/portal: applications");
+    expect(asked).not.toContain("Sort and route"); // only the idea's kinds
+  });
+
+  it("reads the scripts a page draws itself from, and keeps the spec's data sources for the build", async () => {
+    const page = `<html><body><div id="app"></div><script src="data.js"></script><script src="https://cdn.test/lib.js"></script><script src="/js/app.min.js"></script></body></html>`;
+    expect(pageScripts("http://city.test/demo/queue.html", { text: page, type: "text/html" })).toEqual([
+      "http://city.test/demo/data.js",
+    ]);
+    const local = vi.fn<Fetcher>(async (url) =>
+      url.endsWith("data.js")
+        ? { text: 'window.KF = { applications: [{ id: "BP-1", height_m: 8.4 }] };', type: "text/javascript" }
+        : { text: page, type: "text/html" },
+    );
+    const m = model([
+      spec({
+        sources: [
+          { address: "http://city.test/demo/data.js", holds: "Applications", format: "text" },
+          { address: "http://city.test/demo/data.js#again", holds: "Duplicate", format: "text" },
+          { address: "file:///etc/passwd", holds: "Not allowed", format: "text" },
+        ],
+      }),
+    ]);
+    const { questions: q } = await start(m);
+    expect(specAction(USER, ideaId, { action: "submit", answers: [{ id: q[0].id, answer: "http://city.test/demo/queue.html" }] })).toBe("write");
+    await writeSpec(USER, ideaId, m, local);
+    expect(local.mock.calls.map((c) => c[0])).toEqual(["http://city.test/demo/queue.html", "http://city.test/demo/data.js"]);
+    expect(m.write.mock.calls[0][0].text).toContain('height_m: 8.4');
+
+    const s = specState(USER, ideaId);
+    expect(s.data_sources).toEqual([{ address: "http://city.test/demo/data.js", holds: "Applications", format: "text" }]);
+    specAction(USER, ideaId, { action: "build" });
+    const build = specState(USER, ideaId).build_id;
+    expect(all("SELECT url, holds FROM app_sources WHERE build_id = ?", build)).toEqual([
+      { url: "http://city.test/demo/data.js", holds: "Applications" },
+    ]);
+  });
+
   it("writes the spec straight after one round of questions, with no follow-ups", async () => {
     const m = model([spec()]);
     await start(m);
@@ -251,7 +309,7 @@ describe("finalize: questions, then the spec", () => {
     expect(s.questions.every((q) => q.round === 1)).toBe(true);
   });
 
-  it("keeps to at most 3 questions, whatever the model sends", async () => {
+  it("keeps to at most 4 questions, whatever the model sends", async () => {
     const [, , , noOptions, blank] = asked.questions;
     const many: Asked = {
       questions: [
@@ -263,7 +321,7 @@ describe("finalize: questions, then the spec", () => {
     const m = model([spec()], many);
     const s = await start(m);
     // Blank ones don't count; a choice with no options becomes a text question.
-    expect(s.questions.map((q) => q.prompt)).toEqual(["No options given", "Question 1?", "Question 2?"]);
+    expect(s.questions.map((q) => q.prompt)).toEqual(["No options given", "Question 1?", "Question 2?", "Question 3?"]);
     expect(s.questions[0]).toMatchObject({ kind: "text", options: [] });
   });
 
@@ -317,7 +375,7 @@ describe("finalize: questions, then the spec", () => {
       model: "m",
       inputTokens: 1,
       outputTokens: 1,
-    }));
+    }), noCloserLook);
     expect(discoveryState(USER).ideas.map((i) => [i.id, i.spec_status])).toEqual([[ideaId, "asking"]]);
     resetDiscovery(USER);
     expect(get<{ n: number }>("SELECT COUNT(*) AS n FROM spec_questions")?.n).toBe(0);

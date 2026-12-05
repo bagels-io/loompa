@@ -24,10 +24,16 @@ import {
   toSessions,
   type Discoverer,
   type Found,
+  type Refined,
+  type Refiner,
 } from "@/server/discovery";
 
 const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
 const USER = "k@example.com";
+// The closer look is tested on its own; elsewhere it fails, which keeps ideas as they were found.
+const noCloserLook: Refiner = async () => {
+  throw new Error("no closer look in this test");
+};
 const MIN = 60_000;
 const PRD = "## Problem\nChecking lot coverage by hand.\n## Acceptance checks\n1. 300 m² lot, 120 m² → 40%";
 
@@ -59,6 +65,11 @@ const answer = (ids: number[][], over: Partial<Found["ideas"][number]> = {}): Fo
       summary: "Opens an application, looks up the parcel and works out lot coverage.",
       steps: ["Open application", "Look up parcel", "Work out coverage"],
       apps: ["ePermits", "Parcel Viewer"],
+      kinds: ["look_up", "calculate", "check_rules", "write_template"],
+      inputs: ["Application: height, footprint, parcel number"],
+      rules: ["R-1: height at most 9.0 m, coverage at most 40%"],
+      outputs: ["Accept or return, with a letter"],
+      sources: [{ name: "ePermits", address: "http://city.test/portal", holds: "applications" }],
       occurrences: ids.map((capture_ids) => ({ capture_ids })),
     },
   ],
@@ -69,6 +80,8 @@ const answer = (ids: number[][], over: Partial<Found["ideas"][number]> = {}): Fo
       blurb: "Checks an application against its zone's limits.",
       problem: "Every application is checked by hand in three systems.",
       solution: "Paste the application; it finds the zone's limits and drafts the letter.",
+      kinds: ["check_rules", "write_template"],
+      removes: ["looking up the zone's limits", "typing the letter"],
       evidence_capture_ids: ids.flat(),
       minutes_saved: 5,
       times_per_week: 10,
@@ -148,7 +161,7 @@ describe("looking for ideas", () => {
       ]),
     );
     const run = start();
-    await runDiscovery(run, discover);
+    await runDiscovery(run, discover, noCloserLook);
 
     expect(discover).toHaveBeenCalledOnce();
     const input = discover.mock.calls[0][0];
@@ -179,15 +192,14 @@ describe("looking for ideas", () => {
           [ids[0], ids[1]],
           [ids[2], ids[3]],
         ]),
-      ),
-    );
+      ), noCloserLook);
     deleteCaptures(USER, [ids[1], ids[2]]);
     expect(discoveryState(USER).ideas[0].evidence).toEqual([ids[0], ids[3]]);
   });
 
   it("caps the time saved at the time the work was seen to take", async () => {
     const ids = [await shot(120), await shot(118), await shot(60), await shot(58)];
-    await runDiscovery(start(), fake(answer([ids.slice(0, 2), ids.slice(2)], { minutes_saved: 30 })));
+    await runDiscovery(start(), fake(answer([ids.slice(0, 2), ids.slice(2)], { minutes_saved: 30 })), noCloserLook);
     const [idea] = discoveryState(USER).ideas;
     expect(idea.minutes_saved).toBe(2);
     expect(idea.hours_per_month).toBe(hoursPerMonth(2, 10));
@@ -198,14 +210,81 @@ describe("looking for ideas", () => {
     const ids = [await shot(20), await shot(18)];
     const found = answer([ids]);
     found.ideas.push({ ...found.ideas[0], pattern_key: "nope" }, { ...found.ideas[0], prd: "short" });
-    await runDiscovery(start(), fake(found));
+    await runDiscovery(start(), fake(found), noCloserLook);
     expect(discoveryState(USER).ideas).toHaveLength(1);
+  });
+
+  it("drops ideas that don't name the work they remove", async () => {
+    const ids = [await shot(20), await shot(18)];
+    await runDiscovery(start(), fake(answer([ids], { removes: [] })), noCloserLook);
+    expect(discoveryState(USER).ideas).toHaveLength(0);
+  });
+
+  it("stores the kinds of work and what each idea removes", async () => {
+    const ids = [await shot(20), await shot(18)];
+    await runDiscovery(start(), fake(answer([ids])), noCloserLook);
+    const { patterns, ideas } = discoveryState(USER);
+    expect(patterns[0].kinds).toEqual(["look_up", "calculate", "check_rules", "write_template"]);
+    expect(patterns[0].rules[0]).toContain("9.0 m");
+    expect(patterns[0].sources[0]).toMatchObject({ address: "http://city.test/portal" });
+    expect(ideas[0]).toMatchObject({ kinds: ["check_rules", "write_template"], refined: false });
+    expect(ideas[0].removes).toContain("typing the letter");
+  });
+
+  describe("the closer look", () => {
+    const refined = (keep: boolean): Refined => ({
+      keep,
+      why_not: keep ? "" : "It only records the decision.",
+      pattern: {
+        name: "Permit intake review",
+        summary: "Checks each application's height and coverage against its zone, then writes the letter.",
+        steps: ["Read the application", "Look up the zone", "Compare with the limits", "Write the letter"],
+        kinds: ["look_up", "check_rules", "write_template"],
+        inputs: ["Height", "Coverage"],
+        rules: ["R-1: height at most 9.0 m"],
+        outputs: ["Accept or return letter"],
+        sources: [],
+      },
+      idea: {
+        ...answer([])["ideas"][0],
+        name: "Permit rule checker",
+        removes: ["looking up the zone's limits", "comparing by hand"],
+      },
+    });
+
+    it("improves the idea with the pattern's screenshots as images", async () => {
+      const ids = [await shot(20), await shot(18)];
+      const refine = vi.fn<Refiner>(async () => refined(true));
+      await runDiscovery(start(), fake(answer([ids])), refine);
+      expect(refine).toHaveBeenCalledOnce();
+      const input = refine.mock.calls[0][0];
+      expect(input.images).toHaveLength(2);
+      expect(input.text).toContain("Permit checker");
+      const { ideas, patterns, run } = discoveryState(USER);
+      expect(ideas[0]).toMatchObject({ name: "Permit rule checker", refined: true });
+      expect(ideas[0].removes).toContain("comparing by hand");
+      expect(patterns[0]).toMatchObject({ name: "Permit intake review" });
+      expect(run?.ideas).toBe(1);
+    });
+
+    it("drops the idea when the closer look finds no work removed", async () => {
+      const ids = [await shot(20), await shot(18)];
+      await runDiscovery(start(), fake(answer([ids])), async () => refined(false));
+      expect(discoveryState(USER).ideas).toHaveLength(0);
+      expect(discoveryState(USER).run?.ideas).toBe(0);
+    });
+
+    it("keeps the first draft when the closer look fails", async () => {
+      const ids = [await shot(20), await shot(18)];
+      await runDiscovery(start(), fake(answer([ids])), noCloserLook);
+      expect(discoveryState(USER).ideas[0]).toMatchObject({ name: "Permit checker", refined: false });
+    });
   });
 
   it("sends images only when asked, at most MAX_IMAGES", async () => {
     for (let i = 0; i < MAX_IMAGES + 3; i++) await shot(60 - i);
     const discover = fake(answer([]));
-    await runDiscovery(start(true), discover);
+    await runDiscovery(start(true), discover, noCloserLook);
     const { images } = discover.mock.calls[0][0];
     expect(images).toHaveLength(MAX_IMAGES);
     expect(images[0]).toMatchObject({ mime: "image/png" });
@@ -215,18 +294,18 @@ describe("looking for ideas", () => {
 
   it("re-running replaces undecided ideas but keeps approved and dismissed ones", async () => {
     const ids = [await shot(20), await shot(18)];
-    await runDiscovery(start(), fake(answer([ids])));
-    await runDiscovery(start(), fake(answer([ids], { name: "Second" })));
-    await runDiscovery(start(), fake(answer([ids], { name: "Third" })));
+    await runDiscovery(start(), fake(answer([ids])), noCloserLook);
+    await runDiscovery(start(), fake(answer([ids], { name: "Second" })), noCloserLook);
+    await runDiscovery(start(), fake(answer([ids], { name: "Third" })), noCloserLook);
     let state = discoveryState(USER);
     expect(state.ideas.map((i) => i.name)).toEqual(["Third"]);
 
     dismissIdea(USER, state.ideas[0].id);
-    await runDiscovery(start(), fake(answer([ids], { name: "Fourth" })));
+    await runDiscovery(start(), fake(answer([ids], { name: "Fourth" })), noCloserLook);
     approveIdea(USER, discoveryState(USER).ideas[0].id);
 
     const discover = fake(answer([ids], { name: "Fifth" }));
-    await runDiscovery(start(), discover);
+    await runDiscovery(start(), discover, noCloserLook);
     // The decided ones are named to the model so it doesn't suggest them again.
     expect(discover.mock.calls[0][0].text).toContain("approved: Fourth");
     expect(discover.mock.calls[0][0].text).toContain("dismissed: Third");
@@ -239,7 +318,7 @@ describe("looking for ideas", () => {
 
   it("approving queues a factory build with the PRD, once", async () => {
     const ids = [await shot(20), await shot(18)];
-    await runDiscovery(start(), fake(answer([ids])));
+    await runDiscovery(start(), fake(answer([ids])), noCloserLook);
     const [idea] = discoveryState(USER).ideas;
     const approved = approveIdea(USER, idea.id);
     expect(approveIdea(USER, idea.id).build_id).toBe(approved.build_id);
@@ -262,8 +341,7 @@ describe("looking for ideas", () => {
 
     await runDiscovery(
       first.run.id,
-      vi.fn(async () => Promise.reject(new Error("model down"))),
-    );
+      vi.fn(async () => Promise.reject(new Error("model down"))), noCloserLook);
     expect(discoveryState(USER).run).toMatchObject({ status: "failed", error: "model down" });
     expect(startDiscovery(USER, false).started).toBe(true);
   });
@@ -282,7 +360,7 @@ describe("looking for ideas", () => {
     ]);
 
     const runId = start();
-    await runDiscovery(runId, fake(answer([])));
+    await runDiscovery(runId, fake(answer([])), noCloserLook);
     expect(newSignals(USER)).toMatchObject({ total: 0, groups: [] });
     // A screenshot taken after the run started is new again.
     const { captured_at } = await (async () => {
@@ -298,13 +376,13 @@ describe("looking for ideas", () => {
     const ids = [await shot(20), await shot(18)];
     const found = answer([ids]);
     found.ideas = Array.from({ length: MAX_IDEAS + 2 }, (_, k) => ({ ...found.ideas[0], name: `Idea ${k}` }));
-    await runDiscovery(start(), fake(found));
+    await runDiscovery(start(), fake(found), noCloserLook);
     expect(discoveryState(USER).ideas).toHaveLength(MAX_IDEAS);
   });
 
   it("restores a dismissed idea, which later runs no longer avoid", async () => {
     const ids = [await shot(20), await shot(18)];
-    await runDiscovery(start(), fake(answer([ids])));
+    await runDiscovery(start(), fake(answer([ids])), noCloserLook);
     const [idea] = discoveryState(USER).ideas;
     dismissIdea(USER, idea.id);
     expect(discoveryState(USER)).toMatchObject({ ideas: [], dismissed: [{ id: idea.id }] });
@@ -312,14 +390,14 @@ describe("looking for ideas", () => {
     expect(restoreIdea(USER, idea.id).status).toBe("new");
     expect(discoveryState(USER)).toMatchObject({ ideas: [{ id: idea.id }], dismissed: [] });
     const discover = fake(answer([ids]));
-    await runDiscovery(start(), discover);
+    await runDiscovery(start(), discover, noCloserLook);
     expect(discover.mock.calls[0][0].text).not.toContain("Permit checker");
     expect(() => restoreIdea("someone@example.com", idea.id)).toThrow(/No such idea/);
   });
 
   it("reset clears runs, patterns and ideas but keeps builds, and waits for a running look", async () => {
     const ids = [await shot(20), await shot(18)];
-    await runDiscovery(start(), fake(answer([ids])));
+    await runDiscovery(start(), fake(answer([ids])), noCloserLook);
     const [idea] = discoveryState(USER).ideas;
     approveIdea(USER, idea.id);
 
@@ -334,7 +412,7 @@ describe("looking for ideas", () => {
 
   it("finishes at once when there is nothing to read", async () => {
     const discover = fake(answer([]));
-    await runDiscovery(start(), discover);
+    await runDiscovery(start(), discover, noCloserLook);
     expect(discover).not.toHaveBeenCalled();
     expect(discoveryState(USER).run).toMatchObject({ status: "done", screenshots: 0 });
   });

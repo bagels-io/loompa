@@ -3,12 +3,17 @@
 //   Finalize ─► drafting ─► asking ─► writing ─► ready ─► Build: queueBuild (builds.prd)
 //                      └──(nothing to ask)──► writing
 //
-// Kept to the minimum a working app needs. A model reads the idea, its pattern and its screenshots
-// and asks at most 3 questions, only what the factory can't build a correct app without: the exact
-// rules and numbers, the wording of anything it writes, and a past case or two to check it against.
-// Answers come pre-filled from the screenshots where it can. The answers, and any pages or documents
-// they point to (fetched or pasted, read as text), go into one more call that writes the spec;
-// anything still unknown is assumed from what was seen and listed in it. There is no second round.
+// Kept to the minimum a working app needs, and led by the kinds of work the idea removes
+// (src/server/playbook.ts): each kind says what to ask and which spec sections it needs. A model reads
+// the idea, its pattern and its screenshots and asks at most 4 questions, only what the factory can't
+// build a correct app without: where the data comes from, the exact rules and numbers, the wording of
+// anything it writes, and a past case or two to check it against; it may also question the idea when it
+// wouldn't remove the work. Answers come pre-filled from the screenshots where it can. The answers, and
+// the pages, data and documents they point to (fetched or pasted, read as text, with the scripts a page
+// draws itself from), go into one more call that writes the spec, with a "## Data sources" section the
+// built app reads through loompa (GET /api/apps/<id>/source?url=); those addresses are kept in
+// ideas.spec_sources and allowed for the app when it is built. Anything still unknown is assumed from
+// what was seen and listed in it. There is no second round.
 // The model work runs in the background; the popup polls specState().
 import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
@@ -17,14 +22,18 @@ import { all, db, get, run } from "./db";
 import { aiRequest, aiSettings, type AiStep } from "./ai";
 import { approveIdea, IdeaError, loadImages, type Idea, type SpecStatus } from "./discovery";
 import { env } from "./env";
+import { kindName, playbookText, REMOVES_WORK, SOURCES_NOTE } from "./playbook";
 
 /** At most this many screenshots go to the model as images. */
 export const MAX_SPEC_IMAGES = 8;
 /** More of them when a page the person pointed to couldn't be read: the screenshots are then the only copy of it. */
 export const MAX_SPEC_IMAGES_UNREAD = 14;
 /** At most this many questions: only what a working app can't do without. */
-export const MAX_QUESTIONS = 3;
+export const MAX_QUESTIONS = 4;
 const MAX_SOURCES = 8;
+/** At most this many scripts read from a page that draws itself with them, and their size. */
+const MAX_SCRIPTS = 4;
+const SCRIPT_BYTES = 500_000;
 const SOURCE_CHARS = 30_000;
 const SOURCES_CHARS = 90_000;
 const FETCH_BYTES = 3_000_000;
@@ -73,9 +82,18 @@ const Summary = z.object({
 });
 export type SpecSummary = z.infer<typeof Summary>;
 
+const DataSource = z.object({
+  address: z.string().describe("The full http(s) address the app reads, as in the spec's ## Data sources"),
+  holds: z.string().describe("What it holds, briefly"),
+  format: z.string().describe("json, html or text"),
+});
+
 export const Written = z.object({
   summary: Summary.describe("The summary shown before Build"),
   prd: z.string().describe("The spec in Markdown"),
+  sources: z
+    .array(DataSource)
+    .describe("Every address in ## Data sources, for loompa to let the built app read; empty when the app reads none"),
 });
 export type Written = z.infer<typeof Written>;
 
@@ -96,27 +114,35 @@ const SCREEN_DATA =
 
 const ASK = `You are loompa's spec writer. loompa watched a person work (with their consent), found work they repeat and proposed a small app for it. The person chose to have this app built. A software factory will build it from your spec, as one self-contained web page, without seeing the screenshots or asking anyone. Before the spec can be written, find out what the screenshots didn't show.
 
-Ask as little as possible: at most ${MAX_QUESTIONS} questions, and none if the screenshots already show enough. Ask only what the factory can't build a correct, working app without, most important first:
-1. The exact rules, limits, formulas or tables it must apply, when they weren't readable on screen: where they come from (document, pre-filled with its address if seen).
-2. The exact wording of anything the app writes each time, such as a letter or a note, when it wasn't seen in full: its template (document).
-3. One or two past cases with the right outcome, such as an application and whether it passed and why (text, pre-filled with any seen). These become the factory's acceptance checks, so ask for concrete values.
+The input names the kinds of work the idea is for, with what each kind needs to be built right ("Ask" and "Capture"). Use them to decide what is missing. ${REMOVES_WORK}
 
-Don't ask to confirm addresses, inputs or outputs that were seen: the spec assumes what was seen. Don't ask about technology or nice-to-haves. Pre-fill "suggested" from the screenshots wherever you can, so the person mostly confirms. Keep each question short and plain.
+Ask as little as possible: at most ${MAX_QUESTIONS} questions, and none if the screenshots already show enough. Ask only what the factory can't build a correct, working app without, most important first:
+1. If the idea as proposed wouldn't remove the observed work (for example it only records what the person decides, while the work seen is looking values up and checking them against rules), ask first whether the app should do that work instead: a choice, with the better app suggested.
+2. Where the data comes from (url): the address of each system the records are read from, pre-filled from the screenshots (address bar, links). ${SOURCES_NOTE} One question can list several addresses, one per line.
+3. The exact rules, limits, formulas, tables or templates the kinds need, when they weren't readable on screen: where they come from (document, pre-filled with its address if seen).
+4. One or two past cases with the right outcome, such as a record and what was decided and why (text, pre-filled with any seen). These become the factory's acceptance checks, so ask for concrete values.
+
+Don't ask about technology or nice-to-haves. Pre-fill "suggested" from the screenshots wherever you can, so the person mostly confirms. Keep each question short and plain.
 
 ${SCREEN_DATA}`;
 
-const PRD_SECTIONS = `## Problem, ## Users, ## What it does (numbered features), ## Inputs (each value, its format, where the person gets it: pasted, typed, or from a system the app links to), ## Rules (every rule, limit, formula and lookup table, with exact numbers and units, copied from the sources), ## Wording (exact text of anything the app writes, with placeholders), ## Screens seen (what the person's systems look like where it helps the builder: the fields and labels they copy from), ## Acceptance checks (at least 3, each with concrete inputs from the past cases and the exact expected result), ## Out of scope.`;
+/** The spec sections every app gets; the kinds add theirs (see the playbook's "Spec"). */
+const PRD_SECTIONS = `## Problem (the work seen, step by step, and which steps the app removes), ## Users, ## What it does (numbered features; for each record the app gathers the data itself, applies the rules, shows the results and drafts what the person writes), ## Data sources (each address the app reads, what it holds, its format, how to find one record in it, and how to get each field the app uses: a JSON path, or the label or table column on the page; what the app does when it can't be read: the person pastes or types the values instead), ## Inputs (what the person still gives it, and where they get it), ## Rules (every rule, limit, formula and lookup table, with exact numbers and units, copied from the sources, and what happens exactly at a limit), ## Wording (exact text of anything the app writes, with placeholders, and when each variant is used), ## Screens seen (what the person's systems look like where it helps the builder), ## Acceptance checks (at least 3, each with concrete inputs from the past cases and the exact expected result; for rules: a pass, a fail per rule, and a case exactly at a limit), ## Out of scope.`;
 
-const WRITE = `You are loompa's spec writer. A software factory will build a small app from your spec: one self-contained web page with no network access, so it can link to the person's systems but can't read them; the person pastes or types what it needs. The factory can't see the screenshots or ask anyone, so the spec must say everything.
+const WRITE = `You are loompa's spec writer. A software factory will build a small internal app from your spec: one self-contained web page. The factory can't see the screenshots or ask anyone, so the spec must say everything.
 
-You get the idea, what was seen in the screenshots, the person's answers to your questions, and the pages and documents they pointed to, as text.
+The app removes work; it doesn't just record it. ${REMOVES_WORK} Follow the kinds of work given in the input: build the app each kind's "Removes the work by" describes, and add the sections each kind's "Spec" names. If the person's answers chose a better app than the idea first proposed, write that one.
+
+Data sources: the app may read the systems the person reads by hand, through loompa. It fetches \`source?url=<the address, URL-encoded>\` relative to its own address and gets back the page or data as it is (JSON, HTML or text); loompa lets it read only the addresses listed in ## Data sources and in "sources". So list every address the app reads there, exactly (an address with a query or #fragment for one record is written as the base address plus how to form the rest), with how to get each field from what comes back. Use the sources' text below to see their real structure: for a page that draws itself from a script, the data is in that script (for example a JavaScript object with the records), so name the script's address as the source and say how to read the records from it. A source that couldn't be read can still be listed when the screenshots show its address and contents; say what is assumed. The person can always paste or type the values instead.
+
+You get the idea, its kinds of work, what was seen in the screenshots, the person's answers, and the pages, data and documents they pointed to, as text.
 
 Write the spec in Markdown with these sections: ${PRD_SECTIONS}
 - The person's answers win over the screenshots when they disagree.
 - Copy rules, tables and template wording from the sources exactly. Never invent a number, a rule or wording: if something wasn't given, say so in the spec and list it in open_points.
 - An unanswered question means: use what was seen, and say it is assumed.
-- loompa reads pages from its own server, so a page behind a sign-in can't be read, and a page that draws its content with scripts comes out as only its menus and headings: treat that one as unread too. The person had those pages on screen, so the screenshots are the copy to use.
-- Also fill the summary, short, for the person to check before Build.
+- loompa reads pages from its own server, so a page behind a sign-in can't be read: the person had those pages on screen, so the screenshots are the copy to use.
+- Also fill the summary, short, for the person to check before Build, and "sources".
 
 Write it now, in one go: there are no more questions. Keep it to what the app needs to work correctly; no nice-to-haves.
 
@@ -179,6 +205,9 @@ type IdeaRow = {
   spec_error: string;
   spec_failed_step: string;
   spec_summary: string;
+  kinds?: string;
+  removes?: string;
+  spec_sources?: string;
 };
 
 function parse<T>(json: string | null, fallback: T): T {
@@ -225,16 +254,29 @@ function ideaShots(r: IdeaRow): ShotRow[] {
 }
 
 function ideaText(r: IdeaRow, shots: ShotRow[]): string {
-  const pattern = r.pattern_id
-    ? get<{ name: string; summary: string; steps: string; apps: string; times_seen: number }>(
-        "SELECT name, summary, steps, apps, times_seen FROM patterns WHERE id = ?",
-        r.pattern_id,
-      )
-    : undefined;
   const list = (json: string) =>
     parse<string[]>(json, [])
       .map((x) => `- ${x}`)
       .join("\n");
+  const pattern = r.pattern_id
+    ? get<{
+        name: string;
+        summary: string;
+        steps: string;
+        apps: string;
+        times_seen: number;
+        kinds: string;
+        inputs: string;
+        rules: string;
+        outputs: string;
+        sources: string;
+      }>("SELECT * FROM patterns WHERE id = ?", r.pattern_id)
+    : undefined;
+  const kinds = [...new Set([...parse<string[]>(r.kinds ?? "", []), ...parse<string[]>(pattern?.kinds ?? "", [])])];
+  const removes = parse<string[]>(r.removes ?? "", []);
+  const sources = parse<{ name: string; address: string; holds: string }[]>(pattern?.sources ?? "", []);
+  const job = (label: string, json: string | undefined) =>
+    parse<string[]>(json ?? "", []).length ? `${label}:\n${list(json ?? "")}` : "";
   return [
     `# The idea: ${r.name}`,
     r.blurb,
@@ -242,8 +284,22 @@ function ideaText(r: IdeaRow, shots: ShotRow[]): string {
     `The app: ${r.solution}`,
     r.assumptions !== "[]" ? `Assumed:\n${list(r.assumptions)}` : "",
     r.limitations !== "[]" ? `Limits:\n${list(r.limitations)}` : "",
+    removes.length ? `The steps it removes:\n${removes.map((x) => `- ${x}`).join("\n")}` : "",
     pattern
-      ? `# The work it is for: ${pattern.name} (seen ${pattern.times_seen} times)\n${pattern.summary}\nSteps: ${parse<string[]>(pattern.steps, []).join(" → ")}\nApps: ${parse<string[]>(pattern.apps, []).join(", ")}`
+      ? [
+          `# The work it is for: ${pattern.name} (seen ${pattern.times_seen} times)\n${pattern.summary}\nSteps: ${parse<string[]>(pattern.steps, []).join(" → ")}\nApps: ${parse<string[]>(pattern.apps, []).join(", ")}`,
+          job("Inputs seen", pattern.inputs),
+          job("Rules seen", pattern.rules),
+          job("Outputs seen", pattern.outputs),
+          sources.length
+            ? `Systems the data came from:\n${sources.map((x) => `- ${x.name}: ${x.address || "(address not seen)"}: ${x.holds}`).join("\n")}`
+            : "",
+        ]
+          .filter(Boolean)
+          .join("\n")
+      : "",
+    kinds.length
+      ? `# Its kinds of work: ${kinds.map(kindName).join(", ")}\n${playbookText(["capture", "solution", "ask", "spec"], kinds)}`
       : "",
     `# The screenshots (${shots.length})`,
     shots
@@ -374,6 +430,18 @@ async function gatherSources(r: IdeaRow, questions: QuestionRow[], fetcher: Fetc
       try {
         const page = await fetcher(url);
         sources.push({ question_id: q.id, kind: "url", name: url, content: toText(page.text, page.type), error: "" });
+        // A page that draws itself with scripts keeps its records in them: read its own scripts too.
+        for (const script of pageScripts(url, page)) {
+          if (seen.has(script)) continue;
+          seen.add(script);
+          try {
+            const js = await fetcher(script);
+            if (js.text.length > SCRIPT_BYTES) continue;
+            sources.push({ question_id: q.id, kind: "url", name: script, content: js.text.trim(), error: "" });
+          } catch {
+            // A script that can't be read is left out; the page itself is still there.
+          }
+        }
       } catch (err) {
         sources.push({ question_id: q.id, kind: "url", name: url, content: "", error: errorText(err) });
       }
@@ -401,6 +469,24 @@ async function gatherSources(r: IdeaRow, questions: QuestionRow[], fetcher: Fetc
     throw err;
   }
   return sources;
+}
+
+/** The scripts a page loads from its own site (not libraries from elsewhere), at most MAX_SCRIPTS. */
+export function pageScripts(url: string, page: { text: string; type: string }): string[] {
+  if (!page.type.includes("html") && !/<script\b/i.test(page.text)) return [];
+  const base = new URL(url);
+  const found: string[] = [];
+  for (const m of page.text.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi)) {
+    try {
+      const u = new URL(m[1], base);
+      u.hash = "";
+      if (u.origin !== base.origin || /\.min\.js$|\/(vendor|node_modules)\//i.test(u.pathname)) continue;
+      if (!found.includes(u.href)) found.push(u.href);
+    } catch {
+      // Not an address.
+    }
+  }
+  return found.slice(0, MAX_SCRIPTS);
 }
 
 /** Pasted or fetched text as plain text: HTML is turned into text, anything else kept. */
@@ -617,6 +703,8 @@ export async function writeSpec(
       checks: clean(s.checks, 12),
       open_points: clean(s.open_points, 10),
     };
+    const sourcesOut = dataSources(written.sources ?? []);
+    run("UPDATE ideas SET spec_sources = ? WHERE id = ?", JSON.stringify(sourcesOut), id);
     setStatus(id, "ready", {
       prd: prd.slice(0, 40_000),
       spec_summary: JSON.stringify(summary),
@@ -627,6 +715,23 @@ export async function writeSpec(
     console.error(`Writing the spec failed (idea ${id}): ${errorText(err)}`);
     setStatus(id, "failed", { spec_error: errorText(err).slice(0, 500), spec_failed_step: "write" });
   }
+}
+
+/** The data sources the spec names, checked: http(s) addresses only, no duplicates, at most MAX_SOURCES. */
+export function dataSources(list: z.infer<typeof DataSource>[]) {
+  const out: { address: string; holds: string; format: string }[] = [];
+  for (const x of list) {
+    try {
+      const u = new URL(x.address.trim());
+      if ((u.protocol !== "http:" && u.protocol !== "https:") || u.username || u.password) continue;
+      u.hash = "";
+      if (out.some((o) => o.address === u.href)) continue;
+      out.push({ address: u.href, holds: x.holds.trim().slice(0, 200), format: x.format.trim().slice(0, 20) });
+    } catch {
+      // Not an address: left out.
+    }
+  }
+  return out.slice(0, MAX_SOURCES);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -643,6 +748,8 @@ export type SpecState = {
   questions: SpecQuestion[];
   sources: SpecSource[];
   summary: SpecSummary | null;
+  /** The addresses the built app may read (the spec's ## Data sources). */
+  data_sources: { address: string; holds: string; format: string }[];
   prd: string;
   build_id: number | null;
 };
@@ -671,6 +778,7 @@ export function specState(email: string, id: number, now = Date.now()): SpecStat
       id,
     ),
     summary: ready ? parse<SpecSummary | null>(r.spec_summary, null) : null,
+    data_sources: ready ? parse(r.spec_sources ?? "", []) : [],
     prd: ready ? r.prd : "",
     build_id: r.build_id,
   };

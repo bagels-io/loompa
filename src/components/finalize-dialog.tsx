@@ -412,6 +412,19 @@ function Summary({ spec }: { spec: SpecState }) {
       {s && (
         <>
           <p>{s.what}</p>
+          {spec.data_sources.length > 0 && (
+            <section className="grid gap-1">
+              <h3 className="text-sm font-semibold">Where it reads the data</h3>
+              <ul className="list-disc pl-5 text-sm">
+                {spec.data_sources.map((d) => (
+                  <li key={d.address} className="min-w-0 break-words">
+                    {d.holds ? `${d.holds}: ` : ""}
+                    <span className="font-mono text-xs">{d.address}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {section("What you give it", s.inputs)}
           {section("What it gives back", s.outputs)}
           {section("Rules it follows", s.rules)}

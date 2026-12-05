@@ -14,6 +14,7 @@ Ideas tab: Approve ──► builds row (queued)
 Apps tab: a tile per app        ◄── GET /api/apps/<id>/art       its illustration
           the app, in a panel   ◄── GET /api/apps/<id>/widget    (or full screen at /app/apps/<id>)
           its saved data        ◄── GET | PUT | DELETE /api/apps/<id>/data/<key>
+          its data sources      ◄── GET /api/apps/<id>/source?url=<address>
 ```
 
 ## Run it
@@ -73,6 +74,16 @@ acceptance checks with concrete inputs and the expected result (each becomes a c
 - **The evidence page** (`builds.evidence_html`): every check, its screenshot and what the tester saw, with
   the plan and the review. Linked as "How it was checked".
 - **A failure** is kept too: `status = failed` with the reason, shown in the Factory panel as it is.
+
+## Data sources
+
+A spec can list systems the app reads under `## Data sources` (Finalize finds them; see
+`src/server/playbook.ts`). The addresses are kept in `ideas.spec_sources` and copied to `app_sources` when the
+idea is built. The app reads them with `readSource()` from the factory's `template-widget/src/source.ts`, which
+calls `source?url=` next to its own address; `src/server/sources.ts` serves only addresses with the same origin
+and path as a listed one (the query may differ), sends nothing of the person's (no cookies), follows no
+redirects, and caps the answer at 5 MB and 15 s. While the factory tests the app, its own test server does the
+same for the addresses in the spec's `## Data sources`.
 
 ## Saved data
 

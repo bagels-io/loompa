@@ -14,6 +14,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
+import { kindName } from "@/server/playbook";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { GRADES, Grade, type GradeKind } from "@/components/grade-icons";
@@ -306,6 +307,15 @@ function IdeaCard({
           {isQuickWin(impact.score, effort.score) && <Badge className="bg-gold text-plum">Quick win</Badge>}
         </div>
         <p className="text-sm">{idea.blurb}</p>
+        {idea.kinds.length > 0 && (
+          <ul className="flex flex-wrap gap-1.5 pt-1" aria-label="Kinds of work">
+            {idea.kinds.map((k) => (
+              <li key={k}>
+                <Badge variant="secondary">{kindName(k)}</Badge>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       <div className="grid gap-2 rounded-xl border bg-background/50 p-3">
@@ -355,6 +365,16 @@ function IdeaCard({
           <span className="font-medium">The app: </span>
           {idea.solution}
         </p>
+        {idea.removes.length > 0 && (
+          <div>
+            <p className="font-medium">Steps it removes:</p>
+            <ul className="list-disc pl-5" aria-label="Steps it removes">
+              {idea.removes.map((r, i) => (
+                <li key={i}>{r}</li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
 
       <div className="rounded-xl bg-muted/60 p-3 text-sm">
