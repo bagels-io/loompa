@@ -1,5 +1,6 @@
-import { connection, NextResponse } from "next/server";
+import { after, connection, NextResponse } from "next/server";
 import { z } from "zod";
+import { kickAnalysis } from "@/server/analysis";
 import { CaptureError, saveCapture } from "@/server/captures";
 import { bearer, deviceForToken } from "@/server/devices";
 
@@ -28,6 +29,8 @@ export async function POST(req: Request) {
       mime: image.type,
       data: new Uint8Array(await image.arrayBuffer()),
     });
+    // Describe it with AI once the Mac has its answer (no-op when analysis is off or already running).
+    if (created) after(() => void kickAnalysis());
     return NextResponse.json({ id: capture.id }, { status: created ? 201 : 200 });
   } catch (err) {
     if (err instanceof z.ZodError) return NextResponse.json({ error: err.issues[0]?.message }, { status: 400 });

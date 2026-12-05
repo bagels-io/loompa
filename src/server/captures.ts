@@ -76,7 +76,7 @@ export function saveCapture(
   const capturedAt = Date.parse(meta.captured_at);
   const day = new Date(capturedAt).toISOString().slice(0, 10);
   const safeId = meta.client_id.replace(/[^A-Za-z0-9_-]/g, "_");
-  const rel = path.join(String(device.id), day, `${safeId}.${ext}`);
+  const rel = path.join(/*turbopackIgnore: true*/ String(device.id), day, `${safeId}.${ext}`);
   const abs = path.join(capturesDir(), rel);
   mkdirSync(path.dirname(abs), { recursive: true });
   writeFileSync(abs, image.data);
@@ -105,3 +105,63 @@ export function saveCapture(
 
 export const recentCaptures = (userEmail: string, limit = 50) =>
   all<Capture>("SELECT * FROM captures WHERE user_email = ? ORDER BY captured_at DESC LIMIT ?", userEmail, limit);
+
+/** One timeline entry: the capture and, once it has run, what the AI saw in it. */
+export type TimelineItem = Pick<
+  Capture,
+  "id" | "captured_at" | "display" | "width" | "height" | "app_name" | "window_title" | "mime"
+> & {
+  status: "pending" | "done" | "error" | "skipped";
+  title: string;
+  activity: string;
+  category: string;
+  details: string[];
+  repetitive: boolean;
+  sensitive: boolean;
+};
+
+export function timeline(userEmail: string, limit = 60): TimelineItem[] {
+  type Row = Omit<TimelineItem, "status" | "details" | "repetitive" | "sensitive"> & {
+    status: TimelineItem["status"] | null;
+    details: string | null;
+    repetitive: number | null;
+    sensitive: number | null;
+  };
+  return all<Row>(
+    `SELECT c.id, c.captured_at, c.display, c.width, c.height, c.app_name, c.window_title, c.mime,
+            a.status, COALESCE(a.title, '') AS title, COALESCE(a.activity, '') AS activity,
+            COALESCE(a.category, '') AS category, a.details, a.repetitive, a.sensitive
+       FROM captures c LEFT JOIN capture_analyses a ON a.capture_id = c.id
+      WHERE c.user_email = ? ORDER BY c.captured_at DESC LIMIT ?`,
+    userEmail,
+    limit,
+  ).map((r) => ({
+    ...r,
+    status: r.status ?? "pending",
+    details: parseDetails(r.details),
+    repetitive: r.repetitive === 1,
+    sensitive: r.sensitive === 1,
+  }));
+}
+
+function parseDetails(s: string | null): string[] {
+  try {
+    const v: unknown = JSON.parse(s ?? "[]");
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/** A capture's image file, if it belongs to this user. */
+export function captureFile(userEmail: string, id: number): { path: string; mime: string } | null {
+  const c = get<Pick<Capture, "file" | "mime">>(
+    "SELECT file, mime FROM captures WHERE id = ? AND user_email = ?",
+    id,
+    userEmail,
+  );
+  if (!c) return null;
+  const root = capturesDir();
+  const abs = path.resolve(/*turbopackIgnore: true*/ root, c.file);
+  return abs.startsWith(root + path.sep) ? { path: abs, mime: c.mime } : null;
+}
