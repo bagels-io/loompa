@@ -2,17 +2,16 @@ import { connection, NextResponse } from "next/server";
 import { z } from "zod";
 import { createDevice, listDevices } from "@/server/devices";
 import { env } from "@/server/env";
-import { currentUser } from "@/server/user";
+import { ownerEmail } from "@/server/user";
 
-/** Whose devices: the signed-in user, or "local" when the app runs without SSO (GATE=none or key). */
+/** Whose devices: the one shared owner (see src/server/user.ts). */
 async function owner() {
-  return (await currentUser())?.email ?? (env().GATE !== "sso" ? "local" : null);
+  return await ownerEmail();
 }
 
 export async function GET() {
   await connection();
   const email = await owner();
-  if (!email) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   return NextResponse.json({ devices: listDevices(email) });
 }
 
@@ -20,7 +19,6 @@ export async function GET() {
 export async function POST(req: Request) {
   await connection();
   const email = await owner();
-  if (!email) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const body = await req.json().catch(() => ({}));
   try {
     const { device, token } = createDevice(email, body);

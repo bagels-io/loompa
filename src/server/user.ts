@@ -1,16 +1,9 @@
-import { headers } from "next/headers";
+// Whose data a page or route shows. loompa is a single-team demo: there are no accounts, and
+// everything belongs to one shared owner. (The team link, GATE=key, decides who can open the app at
+// all: see src/proxy.ts.) Rows are still stored per owner, so per-person data could come back later.
+export const OWNER = "local";
 
-export type User = { email: string; name: string };
-
-/** Who is signed in (GATE=sso), or null when the app is open (GATE=none). */
-export async function currentUser(): Promise<User | null> {
-  const h = await headers();
-  const email = h.get("x-auth-user");
-  return email ? { email, name: h.get("x-auth-name") || email } : null;
-}
-
-/** Whose data to show: the signed-in user, or "local" when there is no per-user login (key or none). */
-export async function ownerEmail(): Promise<string | null> {
-  const { env } = await import("./env");
-  return (await currentUser())?.email ?? (env().GATE !== "sso" ? "local" : null);
+/** The owner of everything: always the one shared owner. */
+export async function ownerEmail(): Promise<string> {
+  return OWNER;
 }

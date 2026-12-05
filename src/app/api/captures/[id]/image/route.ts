@@ -1,14 +1,12 @@
 import { readFile } from "node:fs/promises";
 import { connection, NextResponse } from "next/server";
 import { captureFile } from "@/server/captures";
-import { env } from "@/server/env";
-import { currentUser } from "@/server/user";
+import { ownerEmail } from "@/server/user";
 
 // A screenshot's image, for the timeline. Behind the same login as the rest of the app.
 export async function GET(_req: Request, ctx: RouteContext<"/api/captures/[id]/image">) {
   await connection();
-  const email = (await currentUser())?.email ?? (env().GATE !== "sso" ? "local" : null);
-  if (!email) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  const email = await ownerEmail();
   const id = Number((await ctx.params).id);
   const f = Number.isInteger(id) ? captureFile(email, id) : null;
   if (!f) return NextResponse.json({ error: "No such screenshot" }, { status: 404 });

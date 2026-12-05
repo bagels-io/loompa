@@ -13,8 +13,8 @@ const schema = z
       .url()
       .optional()
       .or(z.literal("").transform(() => undefined)),
-    // sso: bagels.io sign-in. key: a shared team link (TEAM_KEY, see src/server/team-key.ts). none: open.
-    GATE: z.enum(["sso", "key", "none"]).default("none"),
+    // key: only people with the shared team link (TEAM_KEY, see src/server/team-key.ts). none: open.
+    GATE: z.enum(["key", "none"]).default("none"),
     TEAM_KEY: z.string().default(""),
     // AI descriptions of screenshots (src/server/analysis.ts). Off when there is no key.
     OPENAI_API_KEY: z.string().default(""),
@@ -34,8 +34,6 @@ const schema = z
     SPEC_IMAGE_DETAIL: Detail.default("low"),
     // The software factory's worker sends this as a bearer token (src/server/builds.ts). Off when empty.
     FACTORY_TOKEN: z.string().default(""),
-    BAGELS_GATE_RESOLVE: z.string().default(""),
-    BAGELS_GATE_CHECK_URL: z.url().default("https://sso.bagels.io/gate/check"),
   })
   .refine((e) => e.GATE !== "key" || e.TEAM_KEY.length >= 16, {
     message: "GATE=key needs TEAM_KEY of at least 16 characters",

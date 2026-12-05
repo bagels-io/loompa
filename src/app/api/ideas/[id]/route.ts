@@ -10,7 +10,6 @@ const Body = z.object({ action: z.enum(["dismiss", "restore"]) });
 export async function POST(req: Request, ctx: RouteContext<"/api/ideas/[id]">) {
   await connection();
   const email = await ownerEmail();
-  if (!email) return Response.json({ error: "Not signed in" }, { status: 401 });
   const id = Number((await ctx.params).id);
   const body = Body.safeParse(await req.json().catch(() => null));
   if (!Number.isInteger(id) || !body.success)
