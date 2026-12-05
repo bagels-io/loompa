@@ -23,6 +23,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.mainMenu = Self.editMenu()
         menu = MenuController()
         Watcher.shared.start()
+        Hotkey.action = { Watcher.shared.takeNow() }
+        Hotkey.register()
         // Not connected yet: say so rather than sit silently in the menu bar. Unless the launch
         // came from a loompa://pair link, which asks its own question.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in

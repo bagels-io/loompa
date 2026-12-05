@@ -76,6 +76,10 @@ final class MenuController: NSObject, NSMenuDelegate {
             } else {
                 add("Pause", symbol: "pause.fill") { [watcher] in watcher.pause(for: nil) }
             }
+            let now = add("Take Screenshot", symbol: "camera.viewfinder") { [watcher] in watcher.takeNow() }
+            now.keyEquivalent = Hotkey.key
+            now.keyEquivalentModifierMask = Hotkey.modifiers
+            now.isEnabled = watcher.hasScreenAccess && !watcher.busy
             let every = NSMenuItem(title: "Every \(Settings.intervalText)", action: nil, keyEquivalent: "")
             every.image = NSImage(systemSymbolName: "timer", accessibilityDescription: nil)
             let sub = NSMenu()

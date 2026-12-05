@@ -85,7 +85,19 @@ final class Watcher {
         return nil
     }
 
-    func capture() {
+    /// The menu's Take Screenshot, or ⌃⌥⌘L: works while paused too (it is asked for), and the
+    /// screens flash like a camera.
+    func takeNow() {
+        guard connected else { NSSound.beep(); return }
+        guard hasScreenAccess else { requestScreenAccess(); return }
+        guard !busy else { return }
+        // Flash at once, not when the capture returns (up to a second later). Loompa's own windows
+        // are left out of every screenshot, so the flash is never in it.
+        Flash.show()
+        capture(manual: true)
+    }
+
+    func capture(manual: Bool = false) {
         guard !busy else { return }
         busy = true
         changed()
@@ -97,7 +109,7 @@ final class Watcher {
                 for shot in shots { try await uploader.enqueue(shot) }
                 lastCapture = Date()
                 lastSkip = nil
-                log.info("captured \(shots.count) display(s), \(shots.map(\.jpeg.count).reduce(0, +)) bytes, front \(front?.bundle ?? "-", privacy: .public)")
+                log.info("captured\(manual ? " (manual)" : "", privacy: .public) \(shots.count) display(s), \(shots.map(\.jpeg.count).reduce(0, +)) bytes, front \(front?.bundle ?? "-", privacy: .public)")
             } catch {
                 lastError = "Screenshot failed: \(error.localizedDescription)"
                 log.error("capture failed: \(error.localizedDescription, privacy: .public)")
@@ -245,7 +257,7 @@ final class Watcher {
                 }
             }
         case "capture" where Settings.testHooks:
-            capture()
+            takeNow()
         default:
             log.info("ignored url \(url.host ?? "", privacy: .public)")
         }
