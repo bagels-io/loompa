@@ -19,6 +19,7 @@
     </header>
     <main id="code"></main>
     <script src="data.js"></script>
+    <script src="viewer.js"></script>
     <script>
       const c = KF.code;
       const zones = Object.keys(c.districts);
@@ -95,11 +96,7 @@
 
       const jump = () => location.hash && document.querySelector(location.hash)?.scrollIntoView();
       jump();
-      window.addEventListener("hashchange", () => {
-        jump();
-        // Inside the demo viewer (a page that shows these pages as tabs), bring this tab forward.
-        if (parent !== window) parent.postMessage({ kfShow: "code" }, "*");
-      });
+      window.addEventListener("hashchange", jump);
     </script>
   </body>
 </html>
