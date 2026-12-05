@@ -67,7 +67,7 @@ export function AppLibrary({ apps }: { apps: LibraryApp[] }) {
       >
         {open && (
           <div className="flex max-h-[calc(100dvh-3rem)] flex-col">
-            <div className="flex items-center justify-between gap-2 border-b border-[#ebe4d8] bg-[#f8f5ef] py-2 pr-2 pl-4">
+            <div className="flex items-center justify-between gap-2 border-b bg-muted py-2 pr-2 pl-4">
               <p className="truncate font-medium">{open.name}</p>
               <div className="flex shrink-0 items-center gap-1">
                 {open.hasEvidence && (
@@ -119,12 +119,12 @@ function AppArt({ app }: { app: LibraryApp }) {
         alt=""
         width={320}
         height={200}
-        className="aspect-[16/10] w-full bg-[#f8f5ef] object-cover"
+        className="aspect-[16/10] w-full bg-muted object-cover"
       />
     );
   }
   return (
-    <span className="grid aspect-[16/10] w-full place-items-center bg-[#f8f5ef] bg-[radial-gradient(60%_60%_at_50%_45%,rgb(249_115_22/0.14),transparent_70%)]">
+    <span className="grid aspect-[16/10] w-full place-items-center bg-muted bg-[radial-gradient(60%_60%_at_50%_45%,rgb(101_44_144/0.12),transparent_70%)]">
       <AppWindow className="size-10 text-muted-foreground/60" aria-hidden />
     </span>
   );

@@ -86,7 +86,7 @@ async function Signals() {
       <ul className="grid gap-2" aria-label="Repetitive work">
         {recent.map((r) => (
           <li key={r.id} className="flex items-start gap-2 text-sm">
-            <Repeat className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden />
+            <Repeat className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
             <span className="min-w-0">
               <span className="font-medium">{r.title}</span>
               <span className="text-muted-foreground">

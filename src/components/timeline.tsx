@@ -294,7 +294,7 @@ function Entry({ item, time, aiEnabled, selecting, selected, onSelect, onDelete 
               label="Repetitive"
               reason={item.repetitive_reason || OLD_REASON}
               icon={<Repeat aria-hidden />}
-              className="bg-amber-500/15 text-amber-700 dark:text-amber-300"
+              className="bg-lavender text-primary"
             />
           )}
           {item.sensitive && (

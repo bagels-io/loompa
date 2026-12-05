@@ -97,7 +97,12 @@ export function IdeasPanel({ initial }: { initial: DiscoveryState }) {
     <div className="grid gap-4">
       <div className="grid gap-3 rounded-2xl border bg-card/70 p-4 shadow-xs backdrop-blur">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-          <Button onClick={look} disabled={!state.enabled || running || pending === "run"} size="lg">
+          <Button
+            onClick={look}
+            disabled={!state.enabled || running || pending === "run"}
+            size="lg"
+            className="bg-gold text-plum hover:bg-gold/85"
+          >
             {running || pending === "run" ? <Loader2 className="animate-spin" aria-hidden /> : <Sparkles aria-hidden />}
             {running ? "Looking…" : "Look for ideas"}
           </Button>
@@ -174,9 +179,7 @@ function IdeaCard({
       <div className="grid gap-1">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <h3 className="text-base font-semibold">{idea.name}</h3>
-          {isQuickWin(impact.score, effort.score) && (
-            <Badge className="bg-amber-500/15 text-amber-800">Quick win</Badge>
-          )}
+          {isQuickWin(impact.score, effort.score) && <Badge className="bg-gold text-plum">Quick win</Badge>}
         </div>
         <p className="text-sm">{idea.blurb}</p>
       </div>
