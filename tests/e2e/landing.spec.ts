@@ -7,6 +7,7 @@ test("the landing page offers the Mac download", async ({ page }) => {
     "href",
     /releases\/latest\/download\/Loompa\.zip$/,
   );
+  await expect(page.getByText("We are the music makers")).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
