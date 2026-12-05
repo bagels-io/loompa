@@ -12,7 +12,7 @@
   <a href="https://loompa.bagels.io">Website</a> ·
   <a href="https://loompa.bagels.io/pitch.mp4">The 90-second pitch</a> ·
   <a href="https://github.com/bagels-io/loompa/releases/latest/download/Loompa.zip">Download for Mac</a> ·
-  <a href="https://loompa.bagels.io/team">Team</a>
+  <a href="https://loompa.bagels.io/#team">Team</a>
 </p>
 
 ---

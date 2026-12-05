@@ -18,6 +18,10 @@ const nextConfig: NextConfig = {
   // localhost; without this Next blocks HMR and /_next/* asset requests.
   allowedDevOrigins: ["bagels-dev", "bagels-dev.tail594603.ts.net"],
   cacheComponents: true,
+  // The team page is now a section of the landing page.
+  async redirects() {
+    return [{ source: "/team", destination: "/#team", permanent: false }];
+  },
   partialPrefetching: true,
   turbopack: {
     rules: {
