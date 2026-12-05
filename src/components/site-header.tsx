@@ -5,26 +5,28 @@ import { site } from "@/lib/site";
 /** The menu bar on every page: name and version on the left, page links on the right. */
 export function SiteHeader({ children, href = "/" }: { children?: ReactNode; href?: string }) {
   return (
-    <header className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-[#ebe4d8] bg-[#f8f5ef]/90 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur-md sm:px-6">
+    <header className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-white/10 bg-plum/95 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 text-[#faf7ef] backdrop-blur-md sm:px-6">
       <Link href={href} className="flex items-center gap-2 font-semibold tracking-tight">
         {site.name}
         {process.env.APP_VERSION && (
-          <span className="font-mono text-xs font-normal text-muted-foreground" title="Web app version (commit count)">
+          <span className="font-mono text-xs font-normal text-lavender/70" title="Web app version (commit count)">
             v{process.env.APP_VERSION}
           </span>
         )}
       </Link>
-      <nav className="flex items-center gap-1 text-sm">{children}</nav>
+      <nav className="flex items-center gap-1 text-sm text-[#faf7ef] [&_a]:hover:bg-white/10 [&_a]:hover:text-white">
+        {children}
+      </nav>
     </header>
   );
 }
 
-/** The warm glow behind every page, from the icon's orange and gold. */
+/** The glow behind every page: Wonka Purple with a little Golden Ticket. */
 export function Glow() {
   return (
     <div
       aria-hidden
-      className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(60%_50%_at_50%_45%,rgb(249_115_22/0.14),transparent_70%),radial-gradient(40%_35%_at_60%_60%,rgb(234_179_8/0.10),transparent_70%)]"
+      className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(60%_50%_at_50%_45%,rgb(101_44_144/0.10),transparent_70%),radial-gradient(40%_35%_at_62%_62%,rgb(233_188_98/0.14),transparent_70%)]"
     />
   );
 }

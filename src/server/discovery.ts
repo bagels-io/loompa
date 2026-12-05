@@ -64,9 +64,7 @@ export function collectShots(email: string, now = Date.now()): Shot[] {
     now - WINDOW_DAYS * 86_400_000,
     MAX_SCREENSHOTS,
   );
-  return rows
-    .reverse()
-    .map((r) => ({ ...r, details: parse<string[]>(r.details, []), repetitive: !!r.repetitive }));
+  return rows.reverse().map((r) => ({ ...r, details: parse<string[]>(r.details, []), repetitive: !!r.repetitive }));
 }
 
 /** Splits screenshots (oldest first) into sessions wherever SESSION_GAP_MS passes with none. */
@@ -485,7 +483,11 @@ export type Idea = {
   created_at: number;
 };
 
-type PatternRow = Omit<Pattern, "steps" | "apps" | "occurrences"> & { steps: string; apps: string; occurrences: string };
+type PatternRow = Omit<Pattern, "steps" | "apps" | "occurrences"> & {
+  steps: string;
+  apps: string;
+  occurrences: string;
+};
 const toPattern = (r: PatternRow): Pattern => ({
   ...r,
   steps: parse<string[]>(r.steps, []),
