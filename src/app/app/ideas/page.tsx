@@ -1,11 +1,12 @@
 import { Repeat } from "lucide-react";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FactoryPanel } from "@/components/factory-panel";
+import { IdeasPanel } from "@/components/ideas-panel";
 import { listBuilds } from "@/server/builds";
 import { repetitiveWork } from "@/server/captures";
+import { discoveryState } from "@/server/discovery";
 import { env } from "@/server/env";
 import { currentUser } from "@/server/user";
 
@@ -24,15 +25,9 @@ export default function Ideas() {
         <h2 id="suggested" className="text-lg font-semibold tracking-tight">
           Suggested apps
         </h2>
-        <Empty className="border bg-card/60 backdrop-blur">
-          <EmptyHeader>
-            <EmptyTitle>No ideas yet</EmptyTitle>
-            <EmptyDescription>
-              When loompa has seen the same kind of work a few times, it suggests an app here: what it would do, the
-              screenshots that led to it, and roughly how much time it could save.
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+        <Suspense fallback={<Skeleton className="h-28 rounded-2xl" />}>
+          <Suggested />
+        </Suspense>
       </section>
 
       <div className="grid gap-8 lg:grid-cols-2">
@@ -59,6 +54,13 @@ export default function Ideas() {
 }
 
 const time = (ms: number) => new Date(ms).toISOString().slice(0, 16).replace("T", " ") + " UTC";
+
+async function Suggested() {
+  await connection();
+  const email = (await currentUser())?.email ?? (env().GATE !== "sso" ? "local" : null);
+  if (!email) return null;
+  return <IdeasPanel initial={discoveryState(email)} />;
+}
 
 async function Factory() {
   await connection();

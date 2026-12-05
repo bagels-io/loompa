@@ -37,9 +37,12 @@ export function FactoryPanel({ initial }: { initial: Build[] }) {
     };
     // Often while something is being built, now and then otherwise (an idea may have just been approved).
     const timer = setInterval(load, busy ? 2500 : 10_000);
+    // The Ideas panel says when an idea was just approved, so the new build shows at once.
+    window.addEventListener("loompa:builds-changed", load);
     return () => {
       stop = true;
       clearInterval(timer);
+      window.removeEventListener("loompa:builds-changed", load);
     };
   }, [busy]);
 

@@ -1,0 +1,299 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Check, Clock, Loader2, Sparkles, X } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import type { DiscoveryState, Idea, Pattern } from "@/server/discovery";
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const ago = (ms: number) => {
+  const m = Math.round((Date.now() - ms) / 60_000);
+  if (m < 1) return "just now";
+  if (m < 60) return `${m} min ago`;
+  const h = Math.round(m / 60);
+  return h < 24 ? `${h} h ago` : `${Math.round(h / 24)} d ago`;
+};
+
+/** "Look for ideas": the button, the latest run, the ideas to decide on and the patterns behind them. */
+export function IdeasPanel({ initial }: { initial: DiscoveryState }) {
+  const [state, setState] = useState(initial);
+  const [withImages, setWithImages] = useState(false);
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState<number | "run" | null>(null);
+  const running = state.run?.status === "running";
+
+  useEffect(() => {
+    if (!running) return;
+    let stop = false;
+    const timer = setInterval(async () => {
+      try {
+        const res = await fetch("/api/discovery", { cache: "no-store" });
+        if (!stop && res.ok) setState((await res.json()) as DiscoveryState);
+      } catch {
+        // The next poll tries again.
+      }
+    }, 2500);
+    return () => {
+      stop = true;
+      clearInterval(timer);
+    };
+  }, [running]);
+
+  async function look() {
+    setError("");
+    setPending("run");
+    try {
+      const res = await fetch("/api/discovery", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ with_images: withImages }),
+      });
+      const data = await res.json();
+      if (!res.ok) setError(data.error ?? "That didn't work. Try again.");
+      else setState(data as DiscoveryState);
+    } catch {
+      setError("Couldn't reach loompa. Try again.");
+    } finally {
+      setPending(null);
+    }
+  }
+
+  async function decide(idea: Idea, action: "approve" | "dismiss") {
+    setError("");
+    setPending(idea.id);
+    try {
+      const res = await fetch(`/api/ideas/${idea.id}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      const data = (await res.json()) as { idea?: Idea; error?: string };
+      if (!res.ok || !data.idea) {
+        setError(data.error ?? "That didn't work. Try again.");
+        return;
+      }
+      const updated = data.idea;
+      setState((s) => ({
+        ...s,
+        ideas:
+          updated.status === "dismissed"
+            ? s.ideas.filter((i) => i.id !== updated.id)
+            : s.ideas.map((i) => (i.id === updated.id ? updated : i)),
+      }));
+      if (action === "approve") window.dispatchEvent(new Event("loompa:builds-changed"));
+    } catch {
+      setError("Couldn't reach loompa. Try again.");
+    } finally {
+      setPending(null);
+    }
+  }
+
+  const run = state.run;
+  return (
+    <div className="grid gap-4">
+      <div className="grid gap-3 rounded-2xl border bg-card/70 p-4 shadow-xs backdrop-blur">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+          <Button onClick={look} disabled={!state.enabled || running || pending === "run"} size="lg">
+            {running || pending === "run" ? (
+              <Loader2 className="animate-spin" aria-hidden />
+            ) : (
+              <Sparkles aria-hidden />
+            )}
+            {running ? "Looking…" : "Look for ideas"}
+          </Button>
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+            <Checkbox
+              checked={withImages}
+              onCheckedChange={(v) => setWithImages(v === true)}
+              disabled={!state.enabled || running}
+            />
+            Also send screenshots (up to 10)
+          </label>
+        </div>
+        <p className="text-sm text-muted-foreground" aria-live="polite">
+          {!state.enabled
+            ? "Set OPENAI_API_KEY to look for ideas."
+            : running
+              ? `Reading your last week of screenshots${run?.with_images ? ", with some of the images" : ""}. This takes a minute or two.`
+              : run?.status === "failed"
+                ? `The last try didn't work: ${run.error}`
+                : run?.status === "done"
+                  ? run.screenshots
+                    ? `Looked at ${plural(run.screenshots, "screenshot")} in ${plural(run.sessions, "session")}${
+                        run.images ? ` (${plural(run.images, "image")} sent)` : ""
+                      } ${ago(run.finished_at ?? run.started_at)}: ${plural(run.patterns, "pattern")}, ${plural(run.ideas, "idea")}.`
+                    : run.error
+                  : "Reads the descriptions of your screenshots from the last 7 days and looks for work you repeat. Running it again replaces the ideas you haven't decided on."}
+        </p>
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+      </div>
+
+      {state.ideas.length > 0 ? (
+        <ul className="grid gap-4 lg:grid-cols-2" aria-label="Ideas">
+          {state.ideas.map((idea) => (
+            <IdeaCard key={idea.id} idea={idea} busy={pending === idea.id} onDecide={(a) => decide(idea, a)} />
+          ))}
+        </ul>
+      ) : (
+        run?.status === "done" &&
+        run.screenshots > 0 && (
+          <p className="rounded-2xl border bg-card/70 p-4 text-sm text-muted-foreground backdrop-blur">
+            No ideas this time. Nothing repeated clearly enough to be worth an app.
+          </p>
+        )
+      )}
+
+      {state.patterns.length > 0 && <Patterns patterns={state.patterns} />}
+    </div>
+  );
+}
+
+function IdeaCard({
+  idea,
+  busy,
+  onDecide,
+}: {
+  idea: Idea;
+  busy: boolean;
+  onDecide: (action: "approve" | "dismiss") => void;
+}) {
+  const p = idea.pattern;
+  const each = p && p.times_seen ? Math.round((p.minutes_observed / p.times_seen) * 10) / 10 : 0;
+  return (
+    <li className="grid content-start gap-3 rounded-2xl border bg-card/80 p-4 shadow-xs backdrop-blur">
+      <div className="grid gap-1">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <h3 className="text-base font-semibold">{idea.name}</h3>
+          <div className="flex gap-1.5">
+            <Badge variant="secondary">{idea.confidence} confidence</Badge>
+            <Badge variant="outline">{idea.complexity === "low" ? "simple" : `${idea.complexity} effort`}</Badge>
+          </div>
+        </div>
+        <p className="text-sm">{idea.blurb}</p>
+      </div>
+
+      {p && (
+        <p className="flex items-start gap-1.5 text-sm text-muted-foreground">
+          <Clock className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <span>
+            Seen {p.times_seen === 1 ? "once" : `${p.times_seen} times`}
+            {each > 0 ? `, about ${each} min each` : ""} · {p.name}
+          </span>
+        </p>
+      )}
+
+      {idea.evidence.length > 0 && (
+        <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Screenshots that led to this idea">
+          {idea.evidence.map((id) => (
+            <a
+              key={id}
+              href={`/api/captures/${id}/image`}
+              target="_blank"
+              rel="noreferrer"
+              className="shrink-0 overflow-hidden rounded-lg border focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- a private, already-sized image route */}
+              <img
+                src={`/api/captures/${id}/image`}
+                alt={`Screenshot ${id}`}
+                loading="lazy"
+                className="h-20 w-32 object-cover object-top"
+              />
+            </a>
+          ))}
+        </div>
+      )}
+
+      <div className="grid gap-1 text-sm">
+        <p>
+          <span className="font-medium">Problem: </span>
+          {idea.problem}
+        </p>
+        <p>
+          <span className="font-medium">The app: </span>
+          {idea.solution}
+        </p>
+      </div>
+
+      <div className="rounded-xl bg-muted/60 p-3 text-sm">
+        <p className="font-medium">
+          Could save about {idea.hours_per_month} h a month
+          <span className="font-normal text-muted-foreground">
+            {" "}
+            ({idea.minutes_saved} min × {idea.times_per_week} a week)
+          </span>
+        </p>
+        {idea.assumptions.length > 0 && (
+          <ul className="mt-1 list-disc pl-5 text-muted-foreground">
+            {idea.assumptions.map((a, i) => (
+              <li key={i}>{a}</li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {(idea.limitations.length > 0 || idea.alternatives) && (
+        <details className="text-sm">
+          <summary className="min-h-11 cursor-pointer content-center text-muted-foreground">
+            Limits and alternatives
+          </summary>
+          {idea.limitations.length > 0 && (
+            <ul className="list-disc pl-5">
+              {idea.limitations.map((l, i) => (
+                <li key={i}>{l}</li>
+              ))}
+            </ul>
+          )}
+          {idea.alternatives && <p className="mt-1 text-muted-foreground">{idea.alternatives}</p>}
+        </details>
+      )}
+
+      {idea.status === "approved" ? (
+        <p className="flex items-center gap-1.5 text-sm font-medium text-emerald-700 dark:text-emerald-400">
+          <Check className="size-4" aria-hidden /> Approved: the factory has it (see Factory below)
+        </p>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => onDecide("approve")} disabled={busy}>
+            {busy ? <Loader2 className="animate-spin" aria-hidden /> : <Check aria-hidden />}
+            Approve and build
+          </Button>
+          <Button variant="outline" onClick={() => onDecide("dismiss")} disabled={busy}>
+            <X aria-hidden />
+            Dismiss
+          </Button>
+        </div>
+      )}
+    </li>
+  );
+}
+
+function Patterns({ patterns }: { patterns: Pattern[] }) {
+  return (
+    <details className="rounded-2xl border bg-card/70 p-4 text-sm shadow-xs backdrop-blur">
+      <summary className="min-h-11 cursor-pointer content-center font-medium">
+        Patterns seen ({patterns.length})
+      </summary>
+      <ul className="mt-2 grid gap-3">
+        {patterns.map((p) => (
+          <li key={p.id} className="grid gap-0.5">
+            <p className="font-medium">
+              {p.name}{" "}
+              <span className="font-normal text-muted-foreground">
+                · {p.times_seen === 1 ? "once" : `${p.times_seen} times`} · {p.apps.join(", ")}
+              </span>
+            </p>
+            <p className="text-muted-foreground">{p.summary}</p>
+            {p.steps.length > 0 && <p className="text-xs text-muted-foreground">{p.steps.join(" → ")}</p>}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
