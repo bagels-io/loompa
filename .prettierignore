@@ -6,3 +6,4 @@ test-results
 package-lock.json
 src/components/ui
 next-env.d.ts
+factory
