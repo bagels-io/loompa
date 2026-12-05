@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { AppTabs } from "@/components/app-tabs";
+import { SiteFooter } from "@/components/site-footer";
 import { Glow, SiteHeader } from "@/components/site-header";
 import { ViewOnlyNote } from "@/components/view-only-note";
 
@@ -15,6 +16,7 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
         <ViewOnlyNote />
       </Suspense>
       {children}
+      <SiteFooter />
     </div>
   );
 }

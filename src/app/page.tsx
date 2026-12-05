@@ -3,7 +3,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { LandingSounds } from "@/components/landing-sounds";
 import { PitchVideo as PitchVideoPlayer } from "@/components/pitch-video";
-import { GitHubIcon, Glow, SiteHeader } from "@/components/site-header";
+import { Glow, SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-footer";
+import { TeamSection } from "@/components/team-section";
 import { buttonVariants } from "@/components/ui/button";
 import { UnwrapIcon } from "@/components/unwrap-icon";
 import { site } from "@/lib/site";
@@ -15,13 +17,6 @@ export default function Landing() {
       <Glow />
       <LandingSounds />
       <SiteHeader>
-        <Link href="/team" className={buttonVariants({ variant: "ghost", size: "sm" })}>
-          Team
-        </Link>
-        <a href={site.repo} className={buttonVariants({ variant: "ghost", size: "sm" })}>
-          <GitHubIcon className="size-4" />
-          GitHub
-        </a>
         <Link href="/app" className={buttonVariants({ variant: "ghost", size: "sm" })}>
           Open app
         </Link>
@@ -50,7 +45,9 @@ export default function Landing() {
         </div>
         <HowItWorks />
         <PitchVideo />
+        <TeamSection />
       </main>
+      <SiteFooter />
     </div>
   );
 }
