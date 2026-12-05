@@ -13,7 +13,8 @@ enum Settings {
     /// Everyone uses this one. A dev server can be set with
     /// `defaults write io.bagels.loompa server http://localhost:3292`, or by a loompa://pair link.
     static let defaultServer = "https://loompa.bagels.io"
-    static let intervals = [1, 2, 5, 10, 15, 30]
+    /// Choices in the menu, in seconds.
+    static let intervals = [30, 60, 120, 300, 600, 900, 1800]
 
     /// Apps whose windows are never in a screenshot (left out of the image itself).
     static let defaultExcluded = [
@@ -34,10 +35,25 @@ enum Settings {
         set { d.set(newValue, forKey: "connectedAs") }
     }
 
-    static var intervalMinutes: Int {
-        get { let v = d.integer(forKey: "intervalMinutes"); return v > 0 ? v : 5 }
-        set { d.set(newValue, forKey: "intervalMinutes") }
+    /// Seconds between screenshots. (Before 0.1.2 this was `intervalMinutes`: still read.)
+    static var intervalSeconds: Int {
+        get {
+            let s = d.integer(forKey: "intervalSeconds")
+            if s > 0 { return s }
+            let m = d.integer(forKey: "intervalMinutes")
+            return m > 0 ? m * 60 : 300
+        }
+        set { d.set(newValue, forKey: "intervalSeconds"); d.removeObject(forKey: "intervalMinutes") }
     }
+
+    /// "30 seconds", "minute", "5 minutes": for "every …".
+    static func every(_ seconds: Int) -> String {
+        if seconds < 60 { return "\(seconds) seconds" }
+        let m = seconds / 60
+        return m == 1 ? "minute" : "\(m) minutes"
+    }
+
+    static var intervalText: String { every(intervalSeconds) }
 
     /// No screenshot when nobody has touched the keyboard or mouse for this long.
     static var idleMinutes: Int {
@@ -105,4 +121,5 @@ enum Settings {
 
 extension String {
     var nilIfEmpty: String? { isEmpty ? nil : self }
+    var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
 }

@@ -76,12 +76,12 @@ final class MenuController: NSObject, NSMenuDelegate {
             } else {
                 add("Pause", symbol: "pause.fill") { [watcher] in watcher.pause(for: nil) }
             }
-            let every = NSMenuItem(title: "Every \(Self.minutes(Settings.intervalMinutes))", action: nil, keyEquivalent: "")
+            let every = NSMenuItem(title: "Every \(Settings.intervalText)", action: nil, keyEquivalent: "")
             every.image = NSImage(systemSymbolName: "timer", accessibilityDescription: nil)
             let sub = NSMenu()
-            for m in Settings.intervals {
-                let item = add(Self.minutes(m), to: sub) { [watcher] in watcher.setInterval(m) }
-                item.state = m == Settings.intervalMinutes ? .on : .off
+            for s in Settings.intervals {
+                let item = add(Settings.every(s).capitalizedFirst, to: sub) { [watcher] in watcher.setInterval(s) }
+                item.state = s == Settings.intervalSeconds ? .on : .off
             }
             every.submenu = sub
             menu.addItem(every)
@@ -113,7 +113,7 @@ final class MenuController: NSObject, NSMenuDelegate {
         Task {
             do {
                 try await watcher.connect(server: Settings.server, token: code)
-                Dialogs.info("Loompa is connected", "A screenshot is taken every \(Settings.intervalMinutes) minutes while you're at the Mac. Pause it any time from the menu bar.")
+                Dialogs.info("Loompa is connected", "A screenshot is taken every \(Settings.intervalText) while you're at the Mac. Pause it any time from the menu bar.")
             } catch {
                 showConnect(typed: entered, problem: Watcher.explain(error))
             }
@@ -136,7 +136,6 @@ final class MenuController: NSObject, NSMenuDelegate {
         return "Loompa \(number)" + (commit.isEmpty ? "" : " (\(commit))")
     }()
 
-    static func minutes(_ m: Int) -> String { m == 1 ? "minute" : "\(m) minutes" }
 
 
     private func info(_ title: String, bold: Bool = false, color: NSColor = .secondaryLabelColor) -> NSMenuItem {

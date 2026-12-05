@@ -46,16 +46,17 @@ final class Watcher {
             MainActor.assumeIsolated { FrontApp.lastOther = front }
         }
         reschedule()
-        log.info("started: every \(Settings.intervalMinutes) min, connected \(self.connected), screen access \(self.hasScreenAccess)")
+        log.info("started: every \(Settings.intervalSeconds)s, connected \(self.connected), screen access \(self.hasScreenAccess)")
         drain()
     }
 
     func reschedule() {
         timer?.invalidate()
-        let t = Timer(timeInterval: TimeInterval(Settings.intervalMinutes * 60), repeats: true) { [weak self] _ in
+        let interval = TimeInterval(Settings.intervalSeconds)
+        let t = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
-        t.tolerance = 15
+        t.tolerance = min(15, interval / 10)
         RunLoop.main.add(t, forMode: .common)
         timer = t
         changed()
@@ -142,8 +143,8 @@ final class Watcher {
 
     // MARK: settings the menu changes
 
-    func setInterval(_ minutes: Int) {
-        Settings.intervalMinutes = minutes
+    func setInterval(_ seconds: Int) {
+        Settings.intervalSeconds = seconds
         reschedule()
     }
 
@@ -233,12 +234,12 @@ final class Watcher {
             // without the person at the Mac saying so.
             let host = URL(string: server)?.host ?? server
             guard Dialogs.confirm("Send screenshots to \(host)?",
-                                  "Loompa will take a screenshot of your screens every \(Settings.intervalMinutes) minutes while you're at the Mac and send it to \(server). Only connect if you just chose Connect a Mac on that site.",
+                                  "Loompa will take a screenshot of your screens every \(Settings.intervalText) while you're at the Mac and send it to \(server). Only connect if you just chose Connect a Mac on that site.",
                                   button: "Connect") else { return }
             Task {
                 do {
                     try await connect(server: server, token: token)
-                    Dialogs.info("Loompa is connected", "Signed in as \(Settings.connectedAs ?? "you") on \(URL(string: server)?.host ?? server). A screenshot is taken every \(Settings.intervalMinutes) minutes while you're at the Mac.")
+                    Dialogs.info("Loompa is connected", "Signed in as \(Settings.connectedAs ?? "you") on \(URL(string: server)?.host ?? server). A screenshot is taken every \(Settings.intervalText) while you're at the Mac.")
                 } catch {
                     Dialogs.info("Couldn't connect Loompa", Watcher.explain(error))
                 }
