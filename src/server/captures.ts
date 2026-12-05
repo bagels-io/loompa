@@ -165,3 +165,22 @@ export function captureFile(userEmail: string, id: number): { path: string; mime
   const abs = path.resolve(/*turbopackIgnore: true*/ root, c.file);
   return abs.startsWith(root + path.sep) ? { path: abs, mime: c.mime } : null;
 }
+
+/** Screenshots the AI marked as repetitive work: the raw material for app ideas. */
+export function repetitiveWork(userEmail: string, limit = 8) {
+  const total =
+    get<{ n: number }>(
+      `SELECT COUNT(*) AS n FROM captures c JOIN capture_analyses a ON a.capture_id = c.id
+        WHERE c.user_email = ? AND a.status = 'done' AND a.repetitive = 1`,
+      userEmail,
+    )?.n ?? 0;
+  const recent = all<{ id: number; captured_at: number; title: string; app: string; category: string }>(
+    `SELECT c.id, c.captured_at, a.title, a.app, a.category FROM captures c
+       JOIN capture_analyses a ON a.capture_id = c.id
+      WHERE c.user_email = ? AND a.status = 'done' AND a.repetitive = 1
+      ORDER BY c.captured_at DESC LIMIT ?`,
+    userEmail,
+    limit,
+  );
+  return { total, recent };
+}

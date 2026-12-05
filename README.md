@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="docs/logo.png" alt="lumpa app icon: an orange app window half-wrapped in gold foil" width="160">
+  <img src="docs/logo.png" alt="lumpa app icon: a document with a table and chart, half-wrapped in gold foil" width="160">
 </p>
 
 <h1 align="center">lumpa</h1>
 
-<p align="center"><strong>Software you didn't know you needed.</strong><br><em>Your work is the prompt.</em></p>
+<p align="center"><strong>Your work is the prompt.</strong><br>lumpa watches how you work and builds the little apps that make it easier.</p>
 
 ## What is it?
 
