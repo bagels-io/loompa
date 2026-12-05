@@ -1,8 +1,8 @@
 // Makes the app icon and the menu-bar glyph.
 //   swift design/make-icons.swift [preview-dir]     (run from mac/; writes AppIcon.icns and Resources/)
 //
-// AppIcon.icns: design/icon-source.webp (transparent background), trimmed and centred on the macOS
-// 1024 grid.
+// AppIcon.icns: design/icon-source.webp (transparent background), filling a full-size squircle on
+// the macOS 1024 grid.
 // Resources/MenuIcon*Template*.png: the same picture drawn as a line glyph (the app window with its
 // three dots and app grid, the foil wrapper folded across its lower half), black + alpha so macOS
 // tints it for light and dark menu bars. "MenuIconBusy" is the wrapper pulled down further: shown
@@ -35,15 +35,42 @@ do {
     let set = "dist/AppIcon.iconset"
     try? FileManager.default.removeItem(atPath: set)
     try! FileManager.default.createDirectory(atPath: set, withIntermediateDirectories: true)
+    // macOS 26+ puts any icon that isn't a full squircle on a grey plate, shrunk: so the icon is
+    // the squircle (Apple's grid: 824 of 1024, centred), filled edge to edge with the artwork,
+    // over an orange-to-gold fill for anything the artwork leaves bare.
+    func squircle(_ r: CGRect) -> CGPath {
+        // A superellipse (n = 5), close to Apple's continuous-corner shape.
+        let path = CGMutablePath(), n = 5.0, steps = 720
+        for i in 0...steps {
+            let t = Double(i) / Double(steps) * 2 * .pi
+            let c = cos(t), s = sin(t)
+            let x = pow(abs(c), 2 / n) * (c < 0 ? -1 : 1), y = pow(abs(s), 2 / n) * (s < 0 ? -1 : 1)
+            let p = CGPoint(x: r.midX + x * r.width / 2, y: r.midY + y * r.height / 2)
+            i == 0 ? path.move(to: p) : path.addLine(to: p)
+        }
+        path.closeSubpath()
+        return path
+    }
+    let master = canvas(1024)
+    master.interpolationQuality = .high
+    let body = CGRect(x: 100, y: 100, width: 824, height: 824)
+    master.addPath(squircle(body)); master.clip()
+    let gradient = CGGradient(colorsSpace: space, colors: [
+        CGColor(red: 0.85, green: 0.62, blue: 0.10, alpha: 1), // gold, bottom
+        CGColor(red: 0.96, green: 0.42, blue: 0.05, alpha: 1), // orange, top
+    ] as CFArray, locations: [0, 1])!
+    master.drawLinearGradient(gradient, start: CGPoint(x: 0, y: body.minY), end: CGPoint(x: 0, y: body.maxY), options: [])
+    // The artwork a touch larger than the squircle, so its own rounded edge is cut off by it.
+    let k = body.width * 1.12 / CGFloat(max(crop.width, crop.height))
+    let cw = CGFloat(crop.width) * k, ch = CGFloat(crop.height) * k
+    master.draw(crop, in: CGRect(x: body.midX - cw / 2, y: body.midY - ch / 2, width: cw, height: ch))
+    let full = master.makeImage()!
+    if let preview { writePNG(full, "\(preview)/AppIcon-1024.png") }
     for base in [16, 32, 128, 256, 512] { for scale in [1, 2] {
         let size = base * scale
         let out = canvas(size)
         out.interpolationQuality = .high
-        // Content about 86% of the canvas, like Apple's icons with their shadow room.
-        let box = CGFloat(size) * 0.86
-        let k = box / CGFloat(max(crop.width, crop.height))
-        let cw = CGFloat(crop.width) * k, ch = CGFloat(crop.height) * k
-        out.draw(crop, in: CGRect(x: (CGFloat(size) - cw) / 2, y: (CGFloat(size) - ch) / 2, width: cw, height: ch))
+        out.draw(full, in: CGRect(x: 0, y: 0, width: size, height: size))
         writePNG(out.makeImage()!, "\(set)/icon_\(base)x\(base)\(scale == 2 ? "@2x" : "").png")
     } }
     let p = Process()
