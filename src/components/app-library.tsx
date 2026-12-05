@@ -4,21 +4,21 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AppWindow, Maximize2, X } from "lucide-react";
 import { AppFrame } from "@/components/app-frame";
-import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 export type LibraryApp = {
   id: number;
   name: string;
   blurb: string;
-  checks: { passed: number; total: number } | null;
   hasArt: boolean;
-  hasEvidence: boolean;
   height?: number;
 };
 
-/** The app library: one tile per built app. A tile opens its app in a panel; from there it can go full screen. */
+/**
+ * The app library: one tile per built app. A tile opens its app in a panel; from there it can go full screen.
+ * It is for the people who use the apps, so it shows the apps only: how each was built and checked is in the
+ * factory's view on the Ideas tab.
+ */
 export function AppLibrary({ apps }: { apps: LibraryApp[] }) {
   const [open, setOpen] = useState<LibraryApp | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -42,14 +42,7 @@ export function AppLibrary({ apps }: { apps: LibraryApp[] }) {
             >
               <AppArt app={a} />
               <span className="grid gap-1 border-t p-4">
-                <span className="flex items-center justify-between gap-3">
-                  <span className="font-medium">{a.name}</span>
-                  {a.checks && (
-                    <Badge variant="secondary" className="font-mono">
-                      {a.checks.passed}/{a.checks.total} checks
-                    </Badge>
-                  )}
-                </span>
+                <span className="font-medium">{a.name}</span>
                 {a.blurb && <span className="line-clamp-2 text-sm text-muted-foreground">{a.blurb}</span>}
               </span>
             </button>
@@ -70,16 +63,6 @@ export function AppLibrary({ apps }: { apps: LibraryApp[] }) {
             <div className="flex items-center justify-between gap-2 border-b bg-muted py-2 pr-2 pl-4">
               <p className="truncate font-medium">{open.name}</p>
               <div className="flex shrink-0 items-center gap-1">
-                {open.hasEvidence && (
-                  <a
-                    href={`/api/apps/${open.id}/evidence`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "text-muted-foreground")}
-                  >
-                    How it was checked
-                  </a>
-                )}
                 <Link
                   href={`/app/apps/${open.id}`}
                   className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
