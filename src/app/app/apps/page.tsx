@@ -1,20 +1,19 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { AppFrame } from "@/components/app-frame";
-import { Badge } from "@/components/ui/badge";
+import { AppLibrary } from "@/components/app-library";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { listBuilds } from "@/server/builds";
 import { ownerEmail } from "@/server/user";
 
-// Apps: the apps the factory has built for you, each one live in its own frame.
+// Apps: the library of apps the factory has built for you. Each tile opens its app.
 export default function Apps() {
   return (
     <main className="mx-auto grid w-full max-w-6xl flex-1 content-start gap-6 px-4 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-6">
       <div className="grid gap-1">
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Apps</h1>
-        <p className="text-muted-foreground">The apps loompa has built for you. Use one here, or open it on its own.</p>
+        <p className="text-muted-foreground">The apps loompa has built for you. Open one to use it.</p>
       </div>
       <Suspense fallback={<Skeleton className="h-96 rounded-2xl" />}>
         <Library />
@@ -49,26 +48,17 @@ async function Library() {
           </EmptyHeader>
         </Empty>
       ) : (
-        <ul className="grid items-start gap-6 md:grid-cols-2 xl:grid-cols-3" aria-label="Your apps">
-          {apps.map((b) => (
-            <li key={b.id} className="grid overflow-hidden rounded-2xl border bg-card shadow-xs">
-              <div className="grid gap-1 border-b p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <Link href={`/app/apps/${b.id}`} className="font-medium underline-offset-4 hover:underline">
-                    {b.name}
-                  </Link>
-                  {b.manifest?.checks && (
-                    <Badge variant="secondary" className="font-mono">
-                      {b.manifest.checks.passed}/{b.manifest.checks.total} checks
-                    </Badge>
-                  )}
-                </div>
-                {b.blurb && <p className="text-sm text-muted-foreground">{b.blurb}</p>}
-              </div>
-              <AppFrame id={b.id} title={b.name} height={b.manifest?.embed?.height} />
-            </li>
-          ))}
-        </ul>
+        <AppLibrary
+          apps={apps.map((b) => ({
+            id: b.id,
+            name: b.name,
+            blurb: b.blurb,
+            checks: b.manifest?.checks ?? null,
+            hasArt: b.has_art,
+            hasEvidence: b.has_evidence,
+            height: b.manifest?.embed?.height,
+          }))}
+        />
       )}
     </>
   );

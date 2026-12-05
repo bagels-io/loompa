@@ -11,7 +11,8 @@ Ideas tab: Approve ──► builds row (queued)
                            │  POST /api/factory/jobs/<id>/status     six stages, live, in the Factory panel
                            │  POST /api/factory/jobs/<id>/result     the app + manifest (done), or why not (failed)
                            ▼  POST /api/factory/jobs/<id>/evidence   every check and its screenshot
-Apps tab: the app in an iframe  ◄── GET /api/apps/<id>/widget
+Apps tab: a tile per app        ◄── GET /api/apps/<id>/art       its illustration
+          the app, in a panel   ◄── GET /api/apps/<id>/widget    (or full screen at /app/apps/<id>)
           its saved data        ◄── GET | PUT | DELETE /api/apps/<id>/data/<key>
 ```
 
@@ -52,8 +53,11 @@ acceptance checks with concrete inputs and the expected result (each becomes a c
 ## What comes back
 
 - **The app** is one self-contained HTML file (about 200 to 300 KB), kept in `builds.widget_html` and served
-  at `/api/apps/<id>/widget`. `AppFrame` shows it in an iframe and fits the frame to the height the app
-  reports. Keep that address shape: the app reaches its saved data at `data/<key>` next to it.
+  at `/api/apps/<id>/widget`. A tile on the Apps tab opens it in a panel (`AppLibrary`); `AppFrame` shows it
+  in an iframe and fits the frame to the height the app reports. Keep that address shape: the app reaches its saved data at `data/<key>` next to it.
+- **The illustration** (`builds.art_svg`): the picture on the app's tile. The factory draws it as its last
+  step, as an SVG in loompa's design language (cream surface, paper cards, one gold-foil accent, no text). It
+  is generated, so it is served at `/api/apps/<id>/art` and only ever used as an image.
 - **The manifest** (`builds.manifest`, JSON): the name, check counts, how many of the PRD's acceptance checks
   pass, the code review's findings, and whether the app saves data.
 - **The evidence page** (`builds.evidence_html`): every check, its screenshot and what the tester saw, with

@@ -26,6 +26,7 @@ export type Build = {
   reason: string;
   manifest: Manifest | null;
   has_evidence: boolean;
+  has_art: boolean;
   created_at: number;
   updated_at: number;
 };
@@ -43,16 +44,17 @@ export type Manifest = {
   uses_saved_data?: boolean;
 };
 
-type Row = Omit<Build, "stages" | "checks" | "agents" | "manifest" | "has_evidence"> & {
+type Row = Omit<Build, "stages" | "checks" | "agents" | "manifest" | "has_evidence" | "has_art"> & {
   stages: string;
   checks: string;
   agents: string;
   manifest: string;
   has_evidence: number;
+  has_art: number;
 };
 
 const COLUMNS = `id, user_email, idea_id, name, blurb, status, stage, stages, checks, agents, reason, manifest,
-  evidence_html != '' AS has_evidence, created_at, updated_at`;
+  evidence_html != '' AS has_evidence, art_svg != '' AS has_art, created_at, updated_at`;
 
 function parse<T>(json: string, fallback: T): T {
   try {
@@ -69,6 +71,7 @@ const toBuild = (r: Row): Build => ({
   agents: parse<string[]>(r.agents, []),
   manifest: parse<Manifest | null>(r.manifest, null),
   has_evidence: !!r.has_evidence,
+  has_art: !!r.has_art,
 });
 
 /** True when the request carries the factory's token. Off (always false) until FACTORY_TOKEN is set. */
@@ -170,6 +173,7 @@ export const BuildResult = z.union([
     ok: z.literal(true),
     manifest: z.record(z.string(), z.unknown()),
     widget_html: z.string().min(50).max(5_000_000),
+    art_svg: z.string().max(60_000).nullish(),
     evidence_html: z.string().max(20_000_000).nullish(),
     stages: z.array(StageIn).max(12).nullish(),
   }),
@@ -189,10 +193,12 @@ export function finishBuild(id: number, input: unknown): boolean {
   const r = res.ok
     ? run(
         `UPDATE builds SET status = 'done', stage = 'Done', stages = COALESCE(?, stages), agents = '[]', reason = '',
-           manifest = ?, widget_html = ?, evidence_html = COALESCE(?, evidence_html), updated_at = ? WHERE id = ?`,
+           manifest = ?, widget_html = ?, art_svg = COALESCE(?, art_svg), evidence_html = COALESCE(?, evidence_html),
+           updated_at = ? WHERE id = ?`,
         stages,
         JSON.stringify(res.manifest),
         res.widget_html,
+        res.art_svg?.trim().startsWith("<svg") ? res.art_svg.trim() : null,
         res.evidence_html ?? null,
         now,
         id,
@@ -222,6 +228,12 @@ export function widgetHtml(email: string, id: number): string | null {
     email,
   );
   return r?.widget_html || null;
+}
+
+/** The app's tile illustration (SVG the factory drew), for its owner. */
+export function artSvg(email: string, id: number): string | null {
+  const r = get<{ art_svg: string }>("SELECT art_svg FROM builds WHERE id = ? AND user_email = ?", id, email);
+  return r?.art_svg || null;
 }
 
 export function evidenceHtml(email: string, id: number): string | null {

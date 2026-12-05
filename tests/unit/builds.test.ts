@@ -4,6 +4,7 @@ import path from "node:path";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { ZodError } from "zod";
 import {
+  artSvg,
   deleteAppData,
   evidenceHtml,
   finishBuild,
@@ -71,11 +72,14 @@ describe("builds for the factory", () => {
     const b = queueBuild("a@example.com", { name: "Permit checker", prd });
     takeNextBuild();
     const manifest = { name: "Permit checker", checks: { total: 40, passed: 40 }, embed: { height: 640 } };
-    expect(finishBuild(b.id, { ok: true, manifest, widget_html: widget })).toBe(true);
+    const art = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200"><rect width="320" height="200" /></svg>';
+    expect(finishBuild(b.id, { ok: true, manifest, widget_html: widget, art_svg: art })).toBe(true);
     expect(saveEvidence(b.id, "<html>evidence</html>")).toBe(true);
 
     const done = getBuild(b.id, "a@example.com")!;
-    expect(done).toMatchObject({ status: "done", stage: "Done", manifest, has_evidence: true });
+    expect(done).toMatchObject({ status: "done", stage: "Done", manifest, has_evidence: true, has_art: true });
+    expect(artSvg("a@example.com", b.id)).toBe(art);
+    expect(artSvg("someone-else@example.com", b.id)).toBeNull();
     expect(widgetHtml("a@example.com", b.id)).toBe(widget);
     expect(evidenceHtml("a@example.com", b.id)).toBe("<html>evidence</html>");
     expect(widgetHtml("someone-else@example.com", b.id)).toBeNull();

@@ -21,10 +21,12 @@ CREATE TABLE builds (
   agents TEXT NOT NULL DEFAULT '[]',
   -- Why it was not published, when status is failed.
   reason TEXT NOT NULL DEFAULT '',
-  -- The result: the factory's manifest (JSON), the app, and the page that shows how it was checked.
+  -- The result: the factory's manifest (JSON), the app, the page that shows how it was checked, and
+  -- the app's illustration for its tile (an SVG the factory drew; only ever shown as an image).
   manifest TEXT NOT NULL DEFAULT '',
   widget_html TEXT NOT NULL DEFAULT '',
   evidence_html TEXT NOT NULL DEFAULT '',
+  art_svg TEXT NOT NULL DEFAULT '',
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
 );
