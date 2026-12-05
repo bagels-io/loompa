@@ -13,6 +13,9 @@ import {
   discoveryState,
   dismissIdea,
   hoursPerMonth,
+  MAX_IDEAS,
+  resetDiscovery,
+  restoreIdea,
   newSignals,
   MAX_IMAGES,
   pickImages,
@@ -266,6 +269,44 @@ describe("looking for ideas", () => {
     s = newSignals(USER, captured_at);
     expect(s.total).toBe(1);
     expect(s.since).not.toBeNull();
+  });
+
+  it("keeps at most MAX_IDEAS ideas", async () => {
+    const ids = [await shot(20), await shot(18)];
+    const found = answer([ids]);
+    found.ideas = Array.from({ length: MAX_IDEAS + 2 }, (_, k) => ({ ...found.ideas[0], name: `Idea ${k}` }));
+    await runDiscovery(start(), fake(found));
+    expect(discoveryState(USER).ideas).toHaveLength(MAX_IDEAS);
+  });
+
+  it("restores a dismissed idea, which later runs no longer avoid", async () => {
+    const ids = [await shot(20), await shot(18)];
+    await runDiscovery(start(), fake(answer([ids])));
+    const [idea] = discoveryState(USER).ideas;
+    dismissIdea(USER, idea.id);
+    expect(discoveryState(USER)).toMatchObject({ ideas: [], dismissed: [{ id: idea.id }] });
+
+    expect(restoreIdea(USER, idea.id).status).toBe("new");
+    expect(discoveryState(USER)).toMatchObject({ ideas: [{ id: idea.id }], dismissed: [] });
+    const discover = fake(answer([ids]));
+    await runDiscovery(start(), discover);
+    expect(discover.mock.calls[0][0].text).not.toContain("Permit checker");
+    expect(() => restoreIdea("someone@example.com", idea.id)).toThrow(/No such idea/);
+  });
+
+  it("reset clears runs, patterns and ideas but keeps builds, and waits for a running look", async () => {
+    const ids = [await shot(20), await shot(18)];
+    await runDiscovery(start(), fake(answer([ids])));
+    const [idea] = discoveryState(USER).ideas;
+    approveIdea(USER, idea.id);
+
+    start(); // a look is going
+    expect(() => resetDiscovery(USER)).toThrow(/Wait/);
+    expect(() => resetDiscovery(USER, Date.now() + 11 * MIN)).not.toThrow(); // unless it died long ago
+
+    expect(discoveryState(USER)).toMatchObject({ run: null, ideas: [], dismissed: [], patterns: [] });
+    expect(listBuilds(USER)).toHaveLength(1);
+    expect(newSignals(USER).total).toBe(2); // the screenshots count as new again
   });
 
   it("finishes at once when there is nothing to read", async () => {
