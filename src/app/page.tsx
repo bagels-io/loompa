@@ -5,6 +5,7 @@ import { LandingSounds } from "@/components/landing-sounds";
 import { PitchVideo as PitchVideoPlayer } from "@/components/pitch-video";
 import { GitHubIcon, Glow, SiteHeader } from "@/components/site-header";
 import { buttonVariants } from "@/components/ui/button";
+import { UnwrapIcon } from "@/components/unwrap-icon";
 import { site } from "@/lib/site";
 
 // The public landing page: the pitch, how it works in three steps with real screenshots, then the 90-second video (or a placeholder until it's ready). Everything else (the app, at /app) sits behind the login gate.
@@ -30,10 +31,9 @@ export default function Landing() {
         <div className="grid max-w-5xl items-center justify-items-center gap-8 text-center md:grid-cols-[auto_1fr] md:justify-items-start md:gap-14 md:text-left">
           {/* The icon unwraps once, then stays open (see .unwrap-icon in globals.css). */}
           <link rel="preload" as="image" href="/landing/unwrap-frames.webp" fetchPriority="high" />
-          <div
-            role="img"
-            aria-label={`${site.name} app icon: a document with a table and a chart, unwrapping from gold foil`}
-            className="unwrap-icon size-36 shrink-0 drop-shadow-xl sm:size-44 md:size-64"
+          <UnwrapIcon
+            label={`${site.name} app icon: a document with a table and a chart, unwrapping from gold foil`}
+            className="size-36 shrink-0 drop-shadow-xl sm:size-44 md:size-64"
           />
           <div className="grid justify-items-center gap-6 md:justify-items-start">
             <h1 className="max-w-3xl text-5xl font-semibold tracking-tight text-balance sm:text-7xl">
