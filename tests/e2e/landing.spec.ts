@@ -8,6 +8,7 @@ test("the landing page offers the Mac download", async ({ page }) => {
     /releases\/latest\/download\/Loompa\.zip$/,
   );
   await expect(page.getByText("We are the music makers")).toBeVisible();
+  await expect(page.getByText("If you can do it twice, loompa can build it once.")).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
