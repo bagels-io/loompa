@@ -1,4 +1,5 @@
 import { Download } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { GitHubIcon, Glow, SiteHeader } from "@/components/site-header";
 import { buttonVariants } from "@/components/ui/button";
@@ -22,32 +23,33 @@ export default function Landing() {
         </Link>
       </SiteHeader>
 
-      <main className="flex flex-1 flex-col items-center justify-center gap-6 px-5 pb-8 text-center">
-        <p className="text-sm font-medium tracking-[0.2em] text-amber-700 uppercase">Pure imagination</p>
-        <h1 className="max-w-3xl text-5xl font-semibold tracking-tight text-balance sm:text-7xl">
-          Your work is the prompt.
-        </h1>
-        <p className="max-w-xl text-lg text-balance text-muted-foreground sm:text-xl">
-          {site.name} watches how you work and builds the little apps that make it easier.
-        </p>
-        <p className="max-w-xl text-base font-medium text-balance sm:text-lg">
-          If you can do it twice, {site.name} can build it once.
-        </p>
-        <div className="flex flex-col items-center gap-3">
-          <a href={site.macDownload} className={buttonVariants({ size: "lg" })}>
-            <Download aria-hidden />
-            Download for Mac
-          </a>
+      <main className="flex flex-1 items-center justify-center px-5 pt-6 pb-[max(4rem,env(safe-area-inset-bottom))]">
+        <div className="grid max-w-5xl items-center justify-items-center gap-8 text-center md:grid-cols-[auto_1fr] md:justify-items-start md:gap-14 md:text-left">
+          <Image
+            src="/icon.png"
+            alt={`${site.name} app icon: a document with a table and a chart, half-wrapped in gold foil`}
+            width={512}
+            height={512}
+            priority
+            className="size-36 drop-shadow-xl sm:size-44 md:size-64"
+          />
+          <div className="grid justify-items-center gap-6 md:justify-items-start">
+            <h1 className="max-w-3xl text-5xl font-semibold tracking-tight text-balance sm:text-7xl">
+              Your work is the prompt.
+            </h1>
+            <p className="max-w-xl text-lg text-balance text-muted-foreground sm:text-xl">
+              {site.name} watches how you work and builds the little apps that make it easier.
+            </p>
+            <p className="max-w-xl text-base font-medium text-balance sm:text-lg">
+              If you can do it twice, {site.name} can build it once.
+            </p>
+            <a href={site.macDownload} className={buttonVariants({ size: "lg" })}>
+              <Download aria-hidden />
+              Download for Mac
+            </a>
+          </div>
         </div>
       </main>
-
-      {/* The line Wonka borrows, from Arthur O'Shaughnessy's "Ode" (1874, public domain). */}
-      <figure className="px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center">
-        <blockquote className="font-serif text-base text-balance text-foreground/80 italic sm:text-lg">
-          &ldquo;We are the music makers, and we are the dreamers of dreams.&rdquo;
-        </blockquote>
-        <figcaption className="mt-1 text-xs text-muted-foreground">Arthur O&apos;Shaughnessy, Ode, 1874</figcaption>
-      </figure>
     </div>
   );
 }

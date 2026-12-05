@@ -1,14 +1,12 @@
-import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { site } from "@/lib/site";
 
-/** The menu bar on every page: icon and name on the left, page links on the right. */
+/** The menu bar on every page: name and version on the left, page links on the right. */
 export function SiteHeader({ children, href = "/" }: { children?: ReactNode; href?: string }) {
   return (
     <header className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-[#ebe4d8] bg-[#f8f5ef]/90 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur-md sm:px-6">
       <Link href={href} className="flex items-center gap-2 font-semibold tracking-tight">
-        <Image src="/icon.png" alt="" width={28} height={28} unoptimized />
         {site.name}
         {process.env.APP_VERSION && (
           <span className="font-mono text-xs font-normal text-muted-foreground" title="Web app version (commit count)">

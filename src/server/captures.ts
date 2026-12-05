@@ -1,6 +1,6 @@
 // Screenshots sent by the Mac app. Images go to DATA_DIR/captures/<device>/<yyyy-mm-dd>/,
 // one row each in `captures`.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import { all, get, run } from "./db";
@@ -118,6 +118,8 @@ export type TimelineItem = Pick<
   details: string[];
   repetitive: boolean;
   sensitive: boolean;
+  repetitive_reason: string;
+  sensitive_reason: string;
 };
 
 export function timeline(userEmail: string, limit = 60): TimelineItem[] {
@@ -130,7 +132,8 @@ export function timeline(userEmail: string, limit = 60): TimelineItem[] {
   return all<Row>(
     `SELECT c.id, c.captured_at, c.display, c.width, c.height, c.app_name, c.window_title, c.mime,
             a.status, COALESCE(a.title, '') AS title, COALESCE(a.activity, '') AS activity,
-            COALESCE(a.category, '') AS category, a.details, a.repetitive, a.sensitive
+            COALESCE(a.category, '') AS category, a.details, a.repetitive, a.sensitive,
+            COALESCE(a.repetitive_reason, '') AS repetitive_reason, COALESCE(a.sensitive_reason, '') AS sensitive_reason
        FROM captures c LEFT JOIN capture_analyses a ON a.capture_id = c.id
       WHERE c.user_email = ? ORDER BY c.captured_at DESC LIMIT ?`,
     userEmail,
@@ -151,6 +154,23 @@ function parseDetails(s: string | null): string[] {
   } catch {
     return [];
   }
+}
+
+/** Deletes these screenshots (only the ones that belong to this user): image files and records.
+ *  Returns how many were deleted. */
+export function deleteCaptures(userEmail: string, ids: number[]): number {
+  const root = capturesDir();
+  let deleted = 0;
+  for (const id of new Set(ids)) {
+    const c = get<Pick<Capture, "file">>("SELECT file FROM captures WHERE id = ? AND user_email = ?", id, userEmail);
+    if (!c) continue;
+    run("DELETE FROM capture_analyses WHERE capture_id = ?", id);
+    run("DELETE FROM captures WHERE id = ? AND user_email = ?", id, userEmail);
+    const abs = path.resolve(/*turbopackIgnore: true*/ root, c.file);
+    if (abs.startsWith(root + path.sep)) rmSync(abs, { force: true });
+    deleted++;
+  }
+  return deleted;
 }
 
 /** A capture's image file, if it belongs to this user. */

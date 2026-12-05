@@ -1,9 +1,22 @@
 "use client";
 
-import { Repeat, ShieldAlert } from "lucide-react";
+import { Repeat, ShieldAlert, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
+import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { cn } from "@/lib/utils";
 import type { TimelineItem } from "@/server/captures";
@@ -32,6 +45,43 @@ export function Timeline({ items, aiEnabled }: { items: TimelineItem[]; aiEnable
   const router = useRouter();
   const now = useNowMinute();
   const f = formatters(now !== 0);
+  const [selecting, setSelecting] = useState(false);
+  const [picked, setPicked] = useState<Set<number>>(new Set());
+  const [confirm, setConfirm] = useState<number[] | null>(null);
+  const [deleting, startDelete] = useTransition();
+  // Ids that are no longer on the page (deleted elsewhere) drop out of the selection.
+  const selected = new Set([...picked].filter((id) => items.some((i) => i.id === id)));
+
+  const toggle = (id: number, on: boolean) =>
+    setPicked((p) => {
+      const next = new Set(p);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  const stopSelecting = () => {
+    setSelecting(false);
+    setPicked(new Set());
+  };
+  const remove = (ids: number[]) =>
+    startDelete(async () => {
+      const res =
+        ids.length === 1
+          ? await fetch(`/api/captures/${ids[0]}`, { method: "DELETE" })
+          : await fetch("/api/captures/delete", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ ids }),
+            });
+      setConfirm(null);
+      if (!res.ok) {
+        toast.error("Couldn't delete. Try again.");
+        return;
+      }
+      toast.success(ids.length === 1 ? "Screenshot deleted" : `${ids.length} screenshots deleted`);
+      stopSelecting();
+      router.refresh();
+    });
 
   // New screenshots and descriptions arrive in the background: pick them up while the tab is open.
   useEffect(() => {
@@ -68,27 +118,146 @@ export function Timeline({ items, aiEnabled }: { items: TimelineItem[]; aiEnable
   }
 
   return (
-    <div className="grid gap-8">
-      {days.map((d) => (
-        <section key={d.key} aria-label={d.label} className="grid gap-3">
-          <h2 className="sticky top-[calc(2.875rem+max(0.75rem,env(safe-area-inset-top)))] z-10 -mx-1 bg-background/70 px-1 py-1 text-sm font-medium text-muted-foreground backdrop-blur">
-            {d.label}
-          </h2>
-          <ol className="grid gap-3" aria-label={`Screenshots, ${d.label}`}>
-            {d.items.map((item) => (
-              <Entry key={item.id} item={item} time={f.time.format(item.captured_at)} aiEnabled={aiEnabled} />
-            ))}
-          </ol>
-        </section>
-      ))}
-    </div>
+    <TooltipProvider delay={150}>
+      <div className="grid gap-6">
+        <div className="flex min-h-8 flex-wrap items-center gap-2">
+          {selecting ? (
+            <>
+              <Button size="sm" variant="ghost" onClick={stopSelecting}>
+                <X aria-hidden />
+                Cancel
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setPicked(selected.size === items.length ? new Set() : new Set(items.map((i) => i.id)))}
+              >
+                {selected.size === items.length ? "Select none" : "Select all"}
+              </Button>
+              <span className="text-sm text-muted-foreground" aria-live="polite">
+                {selected.size} selected
+              </span>
+              <Button
+                size="sm"
+                variant="destructive"
+                className="ml-auto"
+                disabled={!selected.size || deleting}
+                onClick={() => setConfirm([...selected])}
+              >
+                <Trash2 aria-hidden />
+                Delete{selected.size ? ` ${selected.size}` : ""}
+              </Button>
+            </>
+          ) : (
+            <Button size="sm" variant="outline" className="ml-auto" onClick={() => setSelecting(true)}>
+              Select
+            </Button>
+          )}
+        </div>
+
+        {days.map((d) => (
+          <section key={d.key} aria-label={d.label} className="grid gap-3">
+            <h2 className="sticky top-[calc(2.875rem+max(0.75rem,env(safe-area-inset-top)))] z-10 -mx-1 bg-background/70 px-1 py-1 text-sm font-medium text-muted-foreground backdrop-blur">
+              {d.label}
+            </h2>
+            <ol className="grid gap-3" aria-label={`Screenshots, ${d.label}`}>
+              {d.items.map((item) => (
+                <Entry
+                  key={item.id}
+                  item={item}
+                  time={f.time.format(item.captured_at)}
+                  aiEnabled={aiEnabled}
+                  selecting={selecting}
+                  selected={selected.has(item.id)}
+                  onSelect={(on) => toggle(item.id, on)}
+                  onDelete={() => setConfirm([item.id])}
+                />
+              ))}
+            </ol>
+          </section>
+        ))}
+
+        <AlertDialog open={confirm !== null} onOpenChange={(open) => !open && !deleting && setConfirm(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {confirm?.length === 1 ? "Delete this screenshot?" : `Delete ${confirm?.length} screenshots?`}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                The {confirm?.length === 1 ? "image" : "images"} and what the AI said about{" "}
+                {confirm?.length === 1 ? "it" : "them"} are deleted for good.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={deleting}>Keep</AlertDialogCancel>
+              <Button variant="destructive" disabled={deleting} onClick={() => confirm && remove(confirm)}>
+                {deleting ? "Deleting…" : "Delete"}
+              </Button>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
+    </TooltipProvider>
   );
 }
 
-function Entry({ item, time, aiEnabled }: { item: TimelineItem; time: string; aiEnabled: boolean }) {
+/** A badge that explains itself on hover or keyboard focus. */
+function Flag({
+  label,
+  reason,
+  className,
+  icon,
+}: {
+  label: string;
+  reason: string;
+  className?: string;
+  icon: React.ReactNode;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={<Badge tabIndex={0} className={cn("cursor-help", className)} aria-label={`${label}: ${reason}`} />}
+      >
+        {icon}
+        {label}
+      </TooltipTrigger>
+      <TooltipContent>{reason}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+const OLD_REASON = "Flagged before loompa recorded reasons.";
+
+type EntryProps = {
+  item: TimelineItem;
+  time: string;
+  aiEnabled: boolean;
+  selecting: boolean;
+  selected: boolean;
+  onSelect: (on: boolean) => void;
+  onDelete: () => void;
+};
+
+function Entry({ item, time, aiEnabled, selecting, selected, onSelect, onDelete }: EntryProps) {
   const src = `/api/captures/${item.id}/image`;
   return (
-    <li className="grid gap-3 rounded-2xl border bg-card/70 p-3 shadow-xs backdrop-blur sm:grid-cols-[minmax(0,15rem)_1fr] sm:gap-4">
+    <li
+      className={cn(
+        "relative grid gap-3 rounded-2xl border bg-card/70 p-3 shadow-xs backdrop-blur sm:grid-cols-[minmax(0,15rem)_1fr] sm:gap-4",
+        selecting && "sm:grid-cols-[auto_minmax(0,15rem)_1fr]",
+        selected && "ring-2 ring-foreground/70",
+      )}
+    >
+      {selecting && (
+        <label className="flex items-center gap-2 self-start text-sm sm:pt-1">
+          <Checkbox
+            checked={selected}
+            onCheckedChange={(on) => onSelect(on === true)}
+            aria-label={`Select the screenshot from ${time}`}
+          />
+          <span className="sm:sr-only">Select</span>
+        </label>
+      )}
       <a
         href={src}
         target="_blank"
@@ -121,9 +290,31 @@ function Entry({ item, time, aiEnabled }: { item: TimelineItem; time: string; ai
           {item.app_name && <span>{item.app_name}</span>}
           {item.category && item.category !== "other" && <Badge variant="secondary">{item.category}</Badge>}
           {item.repetitive && (
-            <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300">
-              <Repeat aria-hidden /> Repetitive
-            </Badge>
+            <Flag
+              label="Repetitive"
+              reason={item.repetitive_reason || OLD_REASON}
+              icon={<Repeat aria-hidden />}
+              className="bg-amber-500/15 text-amber-700 dark:text-amber-300"
+            />
+          )}
+          {item.sensitive && (
+            <Flag
+              label="Sensitive"
+              reason={item.sensitive_reason || OLD_REASON}
+              icon={<ShieldAlert aria-hidden />}
+              className="bg-rose-500/10 text-rose-700"
+            />
+          )}
+          {!selecting && (
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              className="-my-1 ml-auto text-muted-foreground hover:text-destructive"
+              onClick={onDelete}
+              aria-label={`Delete the screenshot from ${time}`}
+            >
+              <Trash2 aria-hidden />
+            </Button>
           )}
         </div>
 
