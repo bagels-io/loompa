@@ -88,12 +88,12 @@ export function Grade({ kind, score, why }: { kind: GradeKind; score: number; wh
   return (
     <div className="grid gap-1">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium" title={g.hint}>
+        <span className="text-sm font-medium" title={g.hint}>
           {g.label}
         </span>
-        <span className="flex gap-0.5" role="img" aria-label={`${g.label} ${score} of 5`}>
+        <span className="flex gap-1" role="img" aria-label={`${g.label} ${score} of 5`}>
           {[1, 2, 3, 4, 5].map((n) => (
-            <span key={n}>{g.icon({ filled: n <= score })}</span>
+            <span key={n}>{g.icon({ filled: n <= score, className: "size-6" })}</span>
           ))}
         </span>
       </div>
