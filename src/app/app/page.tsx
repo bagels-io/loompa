@@ -3,14 +3,14 @@ import { Suspense } from "react";
 import { ConnectMac, DisconnectMac } from "@/components/connect-mac";
 import { Timeline } from "@/components/timeline";
 import { Skeleton } from "@/components/ui/skeleton";
-import { analysisEnabled, kickAnalysis, model } from "@/server/analysis";
+import { analysisEnabled, kickAnalysis } from "@/server/analysis";
 import { timeline } from "@/server/captures";
 import { listDevices } from "@/server/devices";
 import { env } from "@/server/env";
 import { currentUser } from "@/server/user";
 
-// The app: what loompa has seen on your Macs (screenshots, with what the AI saw in each),
-// and the Macs that send them.
+// The app: what loompa has seen on your computers (screenshots, with what the AI saw in each),
+// and the computers that send them.
 export default function AppHome() {
   return (
     <main className="mx-auto grid w-full max-w-6xl flex-1 gap-8 px-4 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
@@ -19,7 +19,7 @@ export default function AppHome() {
           <h1 id="activity" className="text-3xl font-semibold tracking-tight sm:text-4xl">
             Activity
           </h1>
-          <p className="text-muted-foreground">What loompa has seen on your Mac, newest first.</p>
+          <p className="text-muted-foreground">What loompa has seen on your computer, newest first.</p>
         </div>
         <Suspense fallback={<TimelineSkeleton />}>
           <Activity />
@@ -27,16 +27,11 @@ export default function AppHome() {
       </section>
 
       <aside className="order-first grid content-start gap-4 lg:sticky lg:top-17 lg:order-last lg:self-start">
-        <Panel title="Your Macs">
+        <Panel title="Your computers">
           <Suspense fallback={<Skeleton className="h-14" />}>
             <Devices />
           </Suspense>
           <ConnectMac />
-        </Panel>
-        <Panel title="AI">
-          <Suspense fallback={<Skeleton className="h-10" />}>
-            <AiStatus />
-          </Suspense>
         </Panel>
       </aside>
     </main>
@@ -80,16 +75,16 @@ async function Devices() {
   await connection();
   const email = await owner();
   const devices = email ? listDevices(email) : [];
-  if (!devices.length) return <p className="text-sm text-muted-foreground">No Mac connected yet.</p>;
+  if (!devices.length) return <p className="text-sm text-muted-foreground">No computer connected yet.</p>;
   return (
-    <ul className="grid gap-2" aria-label="Macs">
+    <ul className="grid gap-2" aria-label="Computers">
       {devices.map((d) => (
         <li
           key={d.id}
           className="flex items-center justify-between gap-3 rounded-lg border bg-background/60 px-3 py-2 text-sm"
         >
           <div className="min-w-0">
-            <p className="font-medium">{d.name || "Mac"}</p>
+            <p className="font-medium">{d.name || "Computer"}</p>
             <p className="text-xs text-muted-foreground">
               {d.captures} screenshot{d.captures === 1 ? "" : "s"}
               {d.last_capture ? ` · last ${when(d.last_capture)}` : ""}
@@ -99,22 +94,5 @@ async function Devices() {
         </li>
       ))}
     </ul>
-  );
-}
-
-async function AiStatus() {
-  await connection();
-  if (!analysisEnabled())
-    return (
-      <p className="text-sm text-muted-foreground">
-        Off. Screenshots are kept but not described. Set <code className="font-mono text-xs">OPENAI_API_KEY</code> to
-        turn it on.
-      </p>
-    );
-  return (
-    <p className="text-sm text-muted-foreground">
-      On. Each screenshot is sent to OpenAI (<span className="font-mono text-xs">{model()}</span>) to describe what
-      you&apos;re working on.
-    </p>
   );
 }

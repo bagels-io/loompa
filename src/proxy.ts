@@ -61,7 +61,9 @@ function teamKeyGate(req: NextRequest, headers: Headers) {
     return res;
   }
   // The landing page is public; the app behind it is not.
-  if (req.nextUrl.pathname === "/") return NextResponse.next({ request: { headers } });
+  // The landing and team pages are public.
+  if (req.nextUrl.pathname === "/" || req.nextUrl.pathname === "/team")
+    return NextResponse.next({ request: { headers } });
   if (cookieMatches(req.cookies.get(TEAM_COOKIE)?.value, teamKey)) return NextResponse.next({ request: { headers } });
   if (req.nextUrl.pathname.startsWith("/api/")) {
     return NextResponse.json({ error: "Open the team link first." }, { status: 401 });
@@ -74,5 +76,5 @@ function teamKeyGate(req: NextRequest, headers: Headers) {
 
 export const config = {
   // Static assets, the landing page's icon and the health check (deploy.sh calls /up) skip the gate.
-  matcher: ["/((?!_next/static|_next/image|favicon.png|apple-icon.png|icon.png|up$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.png|apple-icon.png|icon.png|team/|up$).*)"],
 };

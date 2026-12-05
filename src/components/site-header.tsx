@@ -10,6 +10,11 @@ export function SiteHeader({ children, href = "/" }: { children?: ReactNode; hre
       <Link href={href} className="flex items-center gap-2 font-semibold tracking-tight">
         <Image src="/icon.png" alt="" width={28} height={28} unoptimized />
         {site.name}
+        {process.env.APP_VERSION && (
+          <span className="font-mono text-xs font-normal text-muted-foreground" title="Web app version (commit count)">
+            v{process.env.APP_VERSION}
+          </span>
+        )}
       </Link>
       <nav className="flex items-center gap-1 text-sm">{children}</nav>
     </header>

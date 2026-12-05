@@ -1,13 +1,13 @@
 import { expect, test } from "@playwright/test";
 
-// The Mac app's side of the web app: connect a Mac, send a screenshot as it, disconnect it.
-test("connect a Mac, receive a screenshot, disconnect", async ({ page, request }) => {
+// The Mac app's side of the web app: connect a computer, send a screenshot as it, disconnect it.
+test("connect a computer, receive a screenshot, disconnect", async ({ page, request }) => {
   await page.goto("/app");
-  const macs = page.getByRole("list", { name: "Macs" });
+  const macs = page.getByRole("list", { name: "Computers" });
   const before = (await macs.count()) ? await macs.getByRole("listitem").count() : 0;
 
   // The button opens loompa://pair: the browser has nothing for that scheme, so the page stays.
-  await page.getByRole("button", { name: "Connect a Mac" }).click();
+  await page.getByRole("button", { name: "Connect a computer" }).click();
   const tokenField = page.getByLabel("Your code");
   await expect(tokenField).toHaveValue(/^lmp_/);
   const token = await tokenField.inputValue();
@@ -44,6 +44,6 @@ test("connect a Mac, receive a screenshot, disconnect", async ({ page, request }
   expect(img.headers()["content-type"]).toBe("image/jpeg");
 
   await macs.getByRole("listitem").first().getByRole("button", { name: "Disconnect" }).click();
-  await expect(page.getByRole("list", { name: "Macs" }).getByRole("listitem")).toHaveCount(before);
+  await expect(page.getByRole("list", { name: "Computers" }).getByRole("listitem")).toHaveCount(before);
   expect((await send()).status()).toBe(401);
 });
