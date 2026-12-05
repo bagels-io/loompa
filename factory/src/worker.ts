@@ -24,6 +24,16 @@ function statusOf(id: string) {
     stages: item.stages.map((s: any) => ({ name: s.name, state: s.state, detail: s.detail })),
     checks: d.checks.length ? { total: d.checks.length, passed: judged.filter((c: any) => c.verdict === "pass").length, failed: judged.filter((c: any) => c.verdict === "fail").length } : null,
     agents: d.agents.active.map((a: any) => a.who),
+    // The detail behind the stages, for a host that shows the build as it happens: every check as one cell,
+    // what each working agent is doing right now, and the latest events.
+    live: {
+      round: d.round || null,
+      requirements: d.requirements.length,
+      started_at: item.startedAt || null,
+      cells: d.checks.slice(0, 160).map((c: any) => ({ id: c.id, title: String(c.title ?? "").slice(0, 100), verdict: c.verdict })),
+      agents: d.agents.active.slice(0, 8).map((a: any) => ({ who: a.who, doing: String(a.lastAction ?? "").slice(0, 160), since: a.startedAt || null, model: a.model && a.model !== "—" ? a.model : "" })),
+      activity: d.activity.slice(0, 10).map((a: any) => ({ at: a.at, tone: a.tone ?? "gray", text: String(a.text ?? "").slice(0, 160) })),
+    },
   };
 }
 

@@ -17,11 +17,37 @@ const STAGES: [string, string][] = [
   ["Done", "The app appears in Apps, or this panel says plainly why not"],
 ];
 
+const VERDICT: Record<string, { label: string; cell: string }> = {
+  pass: { label: "passed", cell: "bg-success" },
+  fail: { label: "failed", cell: "bg-destructive" },
+  invalid: { label: "could not be judged", cell: "bg-warning" },
+  testing: { label: "being tested", cell: "animate-pulse bg-primary" },
+  retesting: { label: "being tested again", cell: "animate-pulse bg-primary" },
+  waiting: { label: "waiting", cell: "bg-border" },
+};
+const TONE: Record<string, string> = {
+  green: "bg-success",
+  red: "bg-destructive",
+  amber: "bg-warning",
+  blue: "bg-primary",
+  gray: "bg-border",
+};
+
 const active = (b: Build) => b.status === "queued" || b.status === "building";
 
-/** The factory, live: the build in progress with its real stages, or the latest one that finished. */
+/** "45 s", "4 min", "1 h 12 min". */
+function span(ms: number) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  if (s < 60) return `${s} s`;
+  if (s < 3600) return `${Math.floor(s / 60)} min`;
+  return `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min`;
+}
+
+/** The factory, live: the build in progress with its stages, every check, and what each agent is doing. */
 export function FactoryPanel({ initial }: { initial: Build[] }) {
   const [builds, setBuilds] = useState(initial);
+  // The clock is only read after the page is in the browser, so the first render matches the server's.
+  const [now, setNow] = useState(0);
   const busy = builds.some(active);
 
   useEffect(() => {
@@ -34,15 +60,15 @@ export function FactoryPanel({ initial }: { initial: Build[] }) {
       } catch {
         // The next poll tries again.
       }
+      if (!stop) setNow(Date.now());
     };
     // Often while something is being built, now and then otherwise (an idea may have just been approved).
     const timer = setInterval(load, busy ? 2500 : 10_000);
-    // The Ideas panel says when an idea was just approved, so the new build shows at once.
-    window.addEventListener("loompa:builds-changed", load);
+    const first = setTimeout(load, 0);
     return () => {
       stop = true;
       clearInterval(timer);
-      window.removeEventListener("loompa:builds-changed", load);
+      clearTimeout(first);
     };
   }, [busy]);
 
@@ -59,54 +85,161 @@ export function FactoryPanel({ initial }: { initial: Build[] }) {
   const stages: Stage[] = build.stages.length
     ? build.stages
     : STAGES.map(([name]) => ({ name, state: "waiting", detail: "" }));
+  const building = build.status === "building";
+  const { cells, agents, activity, started_at } = build.live;
   const waiting = builds.filter((b) => b.status === "queued" && b.id !== build.id).length;
+  const others = builds.filter((b) => b.id !== build.id && !active(b)).slice(0, 4);
+  const running = now && started_at ? span((build.status === "building" ? now : build.updated_at) - started_at) : "";
+
   return (
-    <div className="grid gap-3 rounded-2xl border bg-card/70 p-4 shadow-xs backdrop-blur" aria-live="polite">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <p className="font-medium">{build.name}</p>
-        <p className="text-sm text-muted-foreground">
-          {build.status === "queued" && "Waiting for the factory"}
-          {build.status === "building" && "Building now"}
-          {build.status === "done" && "Built and in Apps"}
-          {build.status === "failed" && "Not published"}
-        </p>
+    <div className="grid gap-4" aria-live="polite">
+      <div className="grid gap-4 rounded-2xl border bg-card/80 p-4 shadow-xs backdrop-blur">
+        <div className="grid gap-0.5">
+          <p className="font-medium">{build.name}</p>
+          <p className="text-sm text-muted-foreground">
+            {build.status === "queued" && "Waiting for the factory"}
+            {build.status === "building" && `Building now${running ? ` · ${running}` : ""}`}
+            {build.status === "done" && `Built and in Apps${running ? ` · took ${running}` : ""}`}
+            {build.status === "failed" && "Not published"}
+          </p>
+        </div>
+
+        <StageList stages={stages} />
+
+        {build.status === "failed" && (
+          <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{build.reason}</p>
+        )}
+
+        {(cells.length > 0 || build.checks) && (
+          <section className="grid gap-2 border-t pt-3" aria-label="Checks">
+            <div className="flex items-baseline justify-between gap-3">
+              <h3 className="text-sm font-medium">Checks</h3>
+              {build.checks && (
+                <p className="font-mono text-xs text-muted-foreground">
+                  {build.checks.passed}/{build.checks.total} passing
+                  {build.checks.failed ? ` · ${build.checks.failed} failing` : ""}
+                </p>
+              )}
+            </div>
+            {cells.length > 0 && (
+              <>
+                <ul className="flex flex-wrap gap-1" aria-label="Every check, one square each">
+                  {cells.map((c) => {
+                    const v = VERDICT[c.verdict] ?? VERDICT.waiting;
+                    return (
+                      <li
+                        key={c.id}
+                        title={`${c.id} · ${c.title} · ${v.label}`}
+                        className={cn("size-3 rounded-[3px]", v.cell)}
+                      >
+                        <span className="sr-only">
+                          {c.id} {v.label}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <p className="text-xs text-muted-foreground">
+                  Written before any code. Each is run in a browser by a tester that can&apos;t see the code.
+                </p>
+              </>
+            )}
+          </section>
+        )}
+
+        {building && agents.length > 0 && (
+          <section className="grid gap-2 border-t pt-3" aria-label="Agents working now">
+            <h3 className="text-sm font-medium">Working now</h3>
+            <ul className="grid gap-2">
+              {agents.map((a) => (
+                <li key={a.who} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-baseline gap-x-2 text-sm">
+                  <span className="size-2 animate-pulse self-center rounded-full bg-primary" aria-hidden />
+                  <span className="truncate font-medium">{a.who}</span>
+                  <span className="font-mono text-xs text-muted-foreground">
+                    {now && a.since ? span(now - a.since) : ""}
+                  </span>
+                  {a.doing && (
+                    <span className="col-start-2 col-end-4 truncate font-mono text-xs text-muted-foreground">
+                      {a.doing}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {activity.length > 0 && (
+          <section className="grid gap-2 border-t pt-3" aria-label="Latest">
+            <h3 className="text-sm font-medium">Latest</h3>
+            <ul className="grid gap-1.5">
+              {activity.slice(0, 6).map((e, i) => (
+                <li
+                  key={`${e.at}-${i}`}
+                  className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-baseline gap-x-2 text-sm"
+                >
+                  <span className={cn("size-2 self-center rounded-full", TONE[e.tone] ?? TONE.gray)} aria-hidden />
+                  <span className="truncate">{e.text}</span>
+                  <span className="font-mono text-xs text-muted-foreground">
+                    {now && e.at ? `${span(now - e.at)} ago` : ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {(build.status === "done" || build.has_evidence) && (
+          <p className="flex flex-wrap gap-x-4 gap-y-1 border-t pt-3 text-sm">
+            {build.status === "done" && (
+              <Link href={`/app/apps/${build.id}`} className="font-medium text-primary underline underline-offset-4">
+                Open the app
+              </Link>
+            )}
+            {build.has_evidence && (
+              <a
+                href={`/api/apps/${build.id}/evidence`}
+                target="_blank"
+                rel="noreferrer"
+                className="text-muted-foreground underline underline-offset-4"
+              >
+                How it was checked
+              </a>
+            )}
+          </p>
+        )}
       </div>
-      <StageList stages={stages} />
-      {build.checks && build.status !== "failed" && (
-        <p className="font-mono text-xs text-muted-foreground">
-          {build.checks.passed} of {build.checks.total} checks passing
-          {build.checks.failed ? ` · ${build.checks.failed} failing` : ""}
-        </p>
-      )}
-      {build.status === "building" && build.agents.length > 0 && (
-        <p className="text-xs text-muted-foreground">Working now: {build.agents.slice(0, 4).join(", ")}</p>
-      )}
-      {build.status === "failed" && (
-        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{build.reason}</p>
-      )}
-      {(build.status === "done" || build.has_evidence) && (
-        <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          {build.status === "done" && (
-            <Link href={`/app/apps/${build.id}`} className="font-medium underline underline-offset-4">
-              Open the app
-            </Link>
+
+      {(waiting > 0 || others.length > 0) && (
+        <div className="grid gap-2 rounded-2xl border bg-card/70 p-4 text-sm shadow-xs backdrop-blur">
+          {waiting > 0 && (
+            <p className="text-muted-foreground">
+              {waiting} more {waiting === 1 ? "idea is" : "ideas are"} waiting for the factory.
+            </p>
           )}
-          {build.has_evidence && (
-            <a
-              href={`/api/apps/${build.id}/evidence`}
-              target="_blank"
-              rel="noreferrer"
-              className="text-muted-foreground underline underline-offset-4"
-            >
-              How it was checked
-            </a>
+          {others.length > 0 && (
+            <ul className="grid gap-1.5" aria-label="Earlier builds">
+              {others.map((b) => (
+                <li key={b.id} className="flex items-baseline justify-between gap-3">
+                  {b.status === "done" ? (
+                    <Link href={`/app/apps/${b.id}`} className="truncate underline-offset-4 hover:underline">
+                      {b.name}
+                    </Link>
+                  ) : (
+                    <span className="truncate">{b.name}</span>
+                  )}
+                  <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                    {b.status === "done"
+                      ? b.manifest?.checks
+                        ? `${b.manifest.checks.passed}/${b.manifest.checks.total} checks`
+                        : "built"
+                      : "not published"}
+                  </span>
+                </li>
+              ))}
+            </ul>
           )}
-        </p>
-      )}
-      {waiting > 0 && (
-        <p className="text-xs text-muted-foreground">
-          {waiting} more {waiting === 1 ? "idea is" : "ideas are"} waiting.
-        </p>
+        </div>
       )}
     </div>
   );
@@ -120,8 +253,8 @@ function StageList({ stages }: { stages: Stage[] }) {
           <span
             className={cn(
               "grid size-6 shrink-0 place-items-center rounded-full border font-mono text-xs",
-              s.state === "done" && "border-foreground bg-foreground text-background",
-              s.state === "running" && "animate-pulse border-info bg-info text-background",
+              s.state === "done" && "border-primary bg-primary text-primary-foreground",
+              s.state === "running" && "animate-pulse border-gold bg-gold text-plum",
               (s.state === "failed" || s.state === "stopped") && "border-destructive text-destructive",
               (s.state === "waiting" || s.state === "skipped") && "text-muted-foreground",
             )}
@@ -134,7 +267,7 @@ function StageList({ stages }: { stages: Stage[] }) {
               i + 1
             )}
           </span>
-          <span className={cn((s.state === "waiting" || s.state === "skipped") && "text-muted-foreground")}>
+          <span className={cn("min-w-0", (s.state === "waiting" || s.state === "skipped") && "text-muted-foreground")}>
             <span className="font-medium">{s.name}</span>
             {s.detail && <span className="text-muted-foreground"> · {s.detail}</span>}
             <span className="sr-only"> ({s.state})</span>

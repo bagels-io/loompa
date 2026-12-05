@@ -12,24 +12,24 @@ import { currentUser } from "@/server/user";
 // Ideas: apps loompa suggests from what it has seen, and the factory that builds the ones you approve.
 export default function Ideas() {
   return (
-    <main className="mx-auto grid w-full max-w-6xl flex-1 content-start gap-10 px-4 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-6">
-      <div className="grid gap-1">
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Ideas</h1>
-        <p className="text-muted-foreground">
-          Apps loompa thinks would help, from what it has seen you do. Approve one and the factory builds it.
-        </p>
-      </div>
+    <main className="mx-auto grid w-full max-w-7xl flex-1 content-start gap-8 px-4 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-6 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="grid min-w-0 content-start gap-10">
+        <div className="grid gap-1">
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Ideas</h1>
+          <p className="text-muted-foreground">
+            Apps loompa thinks would help, from what it has seen you do. Approve one and the factory builds it.
+          </p>
+        </div>
 
-      <section className="grid gap-3" aria-labelledby="suggested">
-        <h2 id="suggested" className="text-lg font-semibold tracking-tight">
-          Suggested apps
-        </h2>
-        <Suspense fallback={<Skeleton className="h-28 rounded-2xl" />}>
-          <Suggested />
-        </Suspense>
-      </section>
+        <section className="grid gap-3" aria-labelledby="suggested">
+          <h2 id="suggested" className="text-lg font-semibold tracking-tight">
+            Suggested apps
+          </h2>
+          <Suspense fallback={<Skeleton className="h-28 rounded-2xl" />}>
+            <Suggested />
+          </Suspense>
+        </section>
 
-      <div className="grid gap-8 lg:grid-cols-2">
         <section className="grid content-start gap-3" aria-labelledby="signals">
           <h2 id="signals" className="text-lg font-semibold tracking-tight">
             Repetitive work
@@ -38,16 +38,20 @@ export default function Ideas() {
             <Signals />
           </Suspense>
         </section>
-
-        <section className="grid content-start gap-3" aria-labelledby="factory">
-          <h2 id="factory" className="text-lg font-semibold tracking-tight">
-            Factory
-          </h2>
-          <Suspense fallback={<Skeleton className="h-64 rounded-2xl" />}>
-            <Factory />
-          </Suspense>
-        </section>
       </div>
+
+      {/* The factory stays beside the ideas while you read them: what is being built, live. */}
+      <aside
+        className="grid content-start gap-3 lg:sticky lg:top-17 lg:max-h-[calc(100dvh-5.5rem)] lg:self-start lg:overflow-y-auto lg:pr-1"
+        aria-labelledby="factory"
+      >
+        <h2 id="factory" className="text-lg font-semibold tracking-tight">
+          Factory
+        </h2>
+        <Suspense fallback={<Skeleton className="h-64 rounded-2xl" />}>
+          <Factory />
+        </Suspense>
+      </aside>
     </main>
   );
 }

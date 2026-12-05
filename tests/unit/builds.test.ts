@@ -66,6 +66,18 @@ describe("builds for the factory", () => {
       checks: { total: 40, passed: 12, failed: 1 },
       agents: ["Tester"],
     });
+    // The live detail: every check as a cell, what each agent is doing, the latest events.
+    const live = {
+      round: 1,
+      cells: [{ id: "S-R1-01", title: "Coverage is shown", verdict: "pass" }],
+      agents: [{ who: "Tester · S-R1-02", doing: "pw click e14", since: 1, model: "m" }],
+      activity: [{ at: 2, tone: "green", text: "S-R1-01 passed" }],
+    };
+    expect(reportStatus(b.id, { stage: "Building", stages, live })).toBe(true);
+    expect(getBuild(b.id)!.live).toMatchObject(live);
+    // A report without it keeps what was there.
+    expect(reportStatus(b.id, { stage: "Building", stages })).toBe(true);
+    expect(getBuild(b.id)!.live.cells).toHaveLength(1);
     expect(reportStatus(9999, { stage: "Triage" })).toBe(false);
   });
 
