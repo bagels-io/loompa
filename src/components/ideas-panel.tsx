@@ -373,7 +373,7 @@ function IdeaCard({
 
       {idea.status === "approved" ? (
         <p className="flex items-center gap-1.5 text-sm font-medium text-emerald-700 dark:text-emerald-400">
-          <Check className="size-4" aria-hidden /> Approved: the factory has it (see Factory below)
+          <Check className="size-4" aria-hidden /> Approved: the factory has it
         </p>
       ) : (
         <div className="flex flex-wrap gap-2">

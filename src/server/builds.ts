@@ -10,6 +10,15 @@ import { env } from "./env";
 
 export type Stage = { name: string; state: string; detail: string };
 export type Checks = { total: number; passed: number; failed: number } | null;
+/** The detail behind the stages: every check, what each working agent is doing, the latest events. */
+export type Live = {
+  round?: number | null;
+  requirements?: number | null;
+  started_at?: number | null;
+  cells: { id: string; title: string; verdict: string }[];
+  agents: { who: string; doing: string; since?: number | null; model: string }[];
+  activity: { at: number; tone: string; text: string }[];
+};
 
 /** A build without its big columns (the app and the evidence page), for lists and the Factory panel. */
 export type Build = {
@@ -23,6 +32,7 @@ export type Build = {
   stages: Stage[];
   checks: Checks;
   agents: string[];
+  live: Live;
   reason: string;
   manifest: Manifest | null;
   has_evidence: boolean;
@@ -44,16 +54,17 @@ export type Manifest = {
   uses_saved_data?: boolean;
 };
 
-type Row = Omit<Build, "stages" | "checks" | "agents" | "manifest" | "has_evidence" | "has_art"> & {
+type Row = Omit<Build, "stages" | "checks" | "agents" | "live" | "manifest" | "has_evidence" | "has_art"> & {
   stages: string;
   checks: string;
   agents: string;
+  live: string;
   manifest: string;
   has_evidence: number;
   has_art: number;
 };
 
-const COLUMNS = `id, user_email, idea_id, name, blurb, status, stage, stages, checks, agents, reason, manifest,
+const COLUMNS = `id, user_email, idea_id, name, blurb, status, stage, stages, checks, agents, live, reason, manifest,
   evidence_html != '' AS has_evidence, art_svg != '' AS has_art, created_at, updated_at`;
 
 function parse<T>(json: string, fallback: T): T {
@@ -69,6 +80,7 @@ const toBuild = (r: Row): Build => ({
   stages: parse<Stage[]>(r.stages, []),
   checks: parse<Checks>(r.checks, null),
   agents: parse<string[]>(r.agents, []),
+  live: { cells: [], agents: [], activity: [], ...parse<Partial<Live>>(r.live, {}) },
   manifest: parse<Manifest | null>(r.manifest, null),
   has_evidence: !!r.has_evidence,
   has_art: !!r.has_art,
@@ -143,6 +155,30 @@ const StageIn = z.object({
   state: z.string().max(20),
   detail: z.string().max(200).default(""),
 });
+const LiveIn = z.object({
+  round: z.number().int().nullish(),
+  requirements: z.number().int().nullish(),
+  started_at: z.number().nullish(),
+  cells: z
+    .array(z.object({ id: z.string().max(40), title: z.string().max(140).default(""), verdict: z.string().max(20) }))
+    .max(200)
+    .default([]),
+  agents: z
+    .array(
+      z.object({
+        who: z.string().max(120),
+        doing: z.string().max(200).default(""),
+        since: z.number().nullish(),
+        model: z.string().max(60).default(""),
+      }),
+    )
+    .max(20)
+    .default([]),
+  activity: z
+    .array(z.object({ at: z.number(), tone: z.string().max(12).default("gray"), text: z.string().max(200) }))
+    .max(20)
+    .default([]),
+});
 export const StatusReport = z.object({
   stage: z.string().max(40).default(""),
   stages: z.array(StageIn).max(12).default([]),
@@ -150,18 +186,20 @@ export const StatusReport = z.object({
     .object({ total: z.number().int(), passed: z.number().int(), failed: z.number().int().default(0) })
     .nullish(),
   agents: z.array(z.string().max(120)).max(20).default([]),
+  live: LiveIn.nullish(),
 });
 
 /** The factory's report of where a build is. Ignored once the build has finished. */
 export function reportStatus(id: number, input: unknown): boolean {
   const s = StatusReport.parse(input);
   const r = run(
-    `UPDATE builds SET stage = ?, stages = ?, checks = ?, agents = ?, updated_at = ?
+    `UPDATE builds SET stage = ?, stages = ?, checks = ?, agents = ?, live = COALESCE(?, live), updated_at = ?
       WHERE id = ? AND status IN ('queued', 'building')`,
     s.stage,
     JSON.stringify(s.stages),
     JSON.stringify(s.checks ?? null),
     JSON.stringify(s.agents),
+    s.live ? JSON.stringify(s.live) : null,
     Date.now(),
     id,
   );

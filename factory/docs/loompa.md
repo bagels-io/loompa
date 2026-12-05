@@ -53,8 +53,16 @@ Sent whenever something changes, at most every 3 seconds. Render `stages` in the
     { "name": "Done",     "state": "waiting", "detail": "" } ],
   "checks": { "total": 47, "passed": 31, "failed": 0 },
   "agents": ["Tester · S-R3-02", "Tester · S-R3-03"],
+  "live": {
+    "round": 1, "requirements": 9, "started_at": 1796456046667,
+    "cells": [{ "id": "S-R1-01", "title": "Coverage and limit are shown", "verdict": "pass" },
+              { "id": "S-R3-02", "title": "Exactly at the limit passes", "verdict": "testing" }],
+    "agents": [{ "who": "Tester · S-R3-02", "doing": "pw click e14", "since": 1796456290000, "model": "claude-opus-5-5" }],
+    "activity": [{ "at": 1796456288000, "tone": "green", "text": "S-R1-01 passed" }] },
   "updated_at": "2026-12-05T07:10:02.000Z" }
 ```
+
+`live` is the detail behind the stages: one cell per check (`verdict` is `waiting`, `testing`, `retesting`, `pass`, `fail` or `invalid`), what each working agent is doing right now, and the latest events.
 
 `state` is `waiting`, `running`, `done`, `stopped`, `failed` or `skipped`.
 
