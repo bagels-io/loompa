@@ -1,27 +1,27 @@
-# 🍫 lumpa
+# 🍫 loompa
 
 **Personal software factory**  
 **Hackathon project brief · Six-hour build**
 
-*“Want to change the world? There's nothing to it.”* — Willy Wonka
+_“Want to change the world? There's nothing to it.”_ — Willy Wonka
 
 ## 1. Concept
 
 Tons of people are using ChatGPT but haven't made the leap to building their own software. AI has lowered the technical barrier, but there's still an imagination gap: people don't necessarily recognise the opportunities for bespoke software in their everyday lives.
 
-Lumpa is a desktop app that periodically observes how you work, spots opportunities to make your life easier, and proactively proposes and builds mini-apps for you. Over time, you accumulate a suite of bespoke software built around how you work.
+Loompa is a desktop app that periodically observes how you work, spots opportunities to make your life easier, and proactively proposes and builds mini-apps for you. Over time, you accumulate a suite of bespoke software built around how you work.
 
-Most vibe-coding tools turn prompts into software. Lumpa turns behaviour into software.
+Most vibe-coding tools turn prompts into software. Loompa turns behaviour into software.
 
 **Your work is the prompt.**
 
-The goal is not simply to automate existing workflows, but to imagine better ways of working. Lumpa combines autonomous product discovery with a software factory: a product manager, designer and engineering team in one product.
+The goal is not simply to automate existing workflows, but to imagine better ways of working. Loompa combines autonomous product discovery with a software factory: a product manager, designer and engineering team in one product.
 
 ## 2. The six-hour hackathon goal
 
 Demonstrate one complete journey from genuinely observed desktop activity to a useful, functioning mini-app, without the user having to originate the idea or write a prompt.
 
-The magic moment is that Lumpa recognises a problem, proposes a solution with evidence, and builds something useful after the user approves it.
+The magic moment is that Loompa recognises a problem, proposes a solution with evidence, and builds something useful after the user approves it.
 
 ### End-to-end flow
 
@@ -61,7 +61,7 @@ Rank proactive suggestions by potential value and feasibility. Each idea card sh
 - Existing alternatives, if any.
 - Approve/build or dismiss actions; refinement is optional for the MVP.
 
-Example: **Batch image resizer** — Lumpa noticed repeated manual resizing and renaming of product images. A batch tool could reduce the number of steps and save time. Show actual observed examples rather than invented statistics.
+Example: **Batch image resizer** — Loompa noticed repeated manual resizing and renaming of product images. A batch tool could reduce the number of steps and save time. Show actual observed examples rather than invented statistics.
 
 ### Factory
 
@@ -77,7 +77,7 @@ Display real build stages and status, not a simulated progress bar:
 ### My Apps
 
 - Library of generated mini-apps with name, description and purpose.
-- Open and use apps inside Lumpa.
+- Open and use apps inside Loompa.
 - Retain compact metadata and specifications for reuse.
 - Later: edit, improve, delete, version, roll back and share apps.
 
@@ -89,20 +89,20 @@ For the MVP, keep this minimal: capture permission, pause, capture interval, exc
 
 Original ambition: native macOS app. For six hours, a macOS desktop app built with Electron is a pragmatic alternative, especially with a web-oriented team. Use the stack the team knows best; do not spend the hackathon learning a new framework.
 
-| Layer | Suggested approach |
-|---|---|
-| Desktop shell | Electron (or existing native shell if the team has one) |
-| UI | React, Tailwind, shadcn/ui |
-| Persistence | SQLite or simple local JSON for the prototype |
-| Capture | Electron desktopCapturer or Screenpipe |
-| OCR | Local OCR if readily available; multimodal model as fallback |
-| Analysis | Multimodal LLM with structured outputs |
-| Discovery | LLM reasoning over compact activity summaries |
-| Software generation | Existing coding agent or LLM generating self-contained HTML/CSS/JS |
-| Runtime | Sandboxed iframe or isolated renderer with no privileged host access |
-| Registry | Searchable compact app metadata; simple local matching first |
+| Layer               | Suggested approach                                                   |
+| ------------------- | -------------------------------------------------------------------- |
+| Desktop shell       | Electron (or existing native shell if the team has one)              |
+| UI                  | React, Tailwind, shadcn/ui                                           |
+| Persistence         | SQLite or simple local JSON for the prototype                        |
+| Capture             | Electron desktopCapturer or Screenpipe                               |
+| OCR                 | Local OCR if readily available; multimodal model as fallback         |
+| Analysis            | Multimodal LLM with structured outputs                               |
+| Discovery           | LLM reasoning over compact activity summaries                        |
+| Software generation | Existing coding agent or LLM generating self-contained HTML/CSS/JS   |
+| Runtime             | Sandboxed iframe or isolated renderer with no privileged host access |
+| Registry            | Searchable compact app metadata; simple local matching first         |
 
-Use an existing coding agent where practical. Do not require every generated app to be packaged as a separate native application. Lumpa can act as the host and launcher for self-contained mini-apps.
+Use an existing coding agent where practical. Do not require every generated app to be packaged as a separate native application. Loompa can act as the host and launcher for self-contained mini-apps.
 
 ### Suggested data flow
 
@@ -181,15 +181,15 @@ Quantify the estimated benefit where possible, distinguishing observed facts fro
 
 Example (illustrative, not measured):
 
-| Metric | Estimate |
-|---|---|
-| Activity | Manually consolidating sales reports |
-| Frequency | 5 sessions/week |
-| Current time/session | 25 minutes |
-| Time after using app | 5 minutes/session |
-| Current monthly time | ~9 hours |
-| Potential monthly savings | ~7.2 hours |
-| Complexity | Low for a local CSV utility |
+| Metric                    | Estimate                             |
+| ------------------------- | ------------------------------------ |
+| Activity                  | Manually consolidating sales reports |
+| Frequency                 | 5 sessions/week                      |
+| Current time/session      | 25 minutes                           |
+| Time after using app      | 5 minutes/session                    |
+| Current monthly time      | ~9 hours                             |
+| Potential monthly savings | ~7.2 hours                           |
+| Complexity                | Low for a local CSV utility          |
 
 Formula: estimated monthly hours saved = sessions per week × minutes saved per session × 4.33 / 60.
 
@@ -197,7 +197,7 @@ Screenshots provide sampled evidence, not continuous proof of active work. Avoid
 
 ## 7. Organisational software awareness
 
-Maintain a shared registry of existing software, including Lumpa-generated apps and third-party tools already available in the organisation.
+Maintain a shared registry of existing software, including Loompa-generated apps and third-party tools already available in the organisation.
 
 Each entry can describe purpose, capabilities, applicable workflows, integrations, permissions, ownership/access, existing specifications and estimated or measured impact.
 
@@ -243,21 +243,21 @@ Do not claim comprehensive redaction, perfect secret detection or production-gra
 
 ## 9. Competitors and inspiration
 
-These are product patterns to borrow, not claims that Lumpa is unprecedented. Descriptions are based on the earlier review of public product positioning, not hands-on testing or a new verification of current features.
+These are product patterns to borrow, not claims that Loompa is unprecedented. Descriptions are based on the earlier review of public product positioning, not hands-on testing or a new verification of current features.
 
-| Product | Inspiration for Lumpa |
-|---|---|
+| Product                                                                                    | Inspiration for Loompa                                                                                                                          |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | [Screenpipe](https://screenpipe.com/) / [GitHub](https://github.com/screenpipe/screenpipe) | Continuous screen capture, OCR/context, searchable activity history, evidence-based workflow discovery. Potential observation-layer dependency. |
-| [Worktrace](https://www.worktrace.ai/) | Discover automation opportunities, estimate ROI and prioritise high-value work. |
-| [Moldable](https://moldable.sh/) | Personal app library, reusable app framework and refinement of existing software. |
-| [Nocta](https://usenocta.app/) | Discover recurring workflows, compile them into reusable automation and reduce repeated AI reasoning. |
-| [Sola](https://www.sola.ai/) | Translate observed or recorded workflows into structured executable processes. |
-| [Imbue](https://imbue.com/) | Personal computing, custom software, ownership and user control. |
-| [Kengo](https://www.trykengo.com/) | Ambient context and proactive workflow assistance. |
-| [Wabi](https://wabi.ai/) | Consumer-oriented personal mini-app creation. |
-| [Lovable](https://lovable.dev/) / [Bolt](https://bolt.new/) | Accessible prompt-to-app creation. |
+| [Worktrace](https://www.worktrace.ai/)                                                     | Discover automation opportunities, estimate ROI and prioritise high-value work.                                                                 |
+| [Moldable](https://moldable.sh/)                                                           | Personal app library, reusable app framework and refinement of existing software.                                                               |
+| [Nocta](https://usenocta.app/)                                                             | Discover recurring workflows, compile them into reusable automation and reduce repeated AI reasoning.                                           |
+| [Sola](https://www.sola.ai/)                                                               | Translate observed or recorded workflows into structured executable processes.                                                                  |
+| [Imbue](https://imbue.com/)                                                                | Personal computing, custom software, ownership and user control.                                                                                |
+| [Kengo](https://www.trykengo.com/)                                                         | Ambient context and proactive workflow assistance.                                                                                              |
+| [Wabi](https://wabi.ai/)                                                                   | Consumer-oriented personal mini-app creation.                                                                                                   |
+| [Lovable](https://lovable.dev/) / [Bolt](https://bolt.new/)                                | Accessible prompt-to-app creation.                                                                                                              |
 
-Lumpa combines the observation layer of Screenpipe, the opportunity/ROI discovery of Worktrace and the personal software library of Moldable.
+Loompa combines the observation layer of Screenpipe, the opportunity/ROI discovery of Worktrace and the personal software library of Moldable.
 
 The proposed differentiation is not any individual capability, but the combination of passive observation, autonomous product discovery and bespoke software creation in a consumer-friendly experience. Check licensing and hackathon rules before incorporating third-party code.
 
@@ -267,15 +267,15 @@ A user spends 30 minutes each morning downloading reports, manipulating spreadsh
 
 - Workflow automation: build an agent that performs those same steps.
 - Prompt-to-app builder: build a profitability dashboard if the user asks for one.
-- Lumpa: independently recognise the problem and propose a better tool, potentially eliminating the original workflow altogether.
+- Loompa: independently recognise the problem and propose a better tool, potentially eliminating the original workflow altogether.
 
 ## 10. Scope and prioritisation
 
-| Priority | Features |
-|---|---|
-| P0 — essential | Capture permission, pause/status, timestamped screenshots, basic activity analysis, compact observations, genuine idea discovery, evidence and time-saving estimate, user approval, specification, one generated functioning mini-app, basic validation, app library |
-| P1 — if time permits | Rich activity timeline, active-window metadata, deduplication, simple existing-app registry, real build progress, token/cost tracking, basic exclusions and redaction |
-| P2 — future | Organisation-wide discovery, reliable sensitive-data detection, app editing/versioning, actual long-term savings measurement, complex external integrations, cloud sync, enterprise authentication, independent native app distribution |
+| Priority             | Features                                                                                                                                                                                                                                                             |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P0 — essential       | Capture permission, pause/status, timestamped screenshots, basic activity analysis, compact observations, genuine idea discovery, evidence and time-saving estimate, user approval, specification, one generated functioning mini-app, basic validation, app library |
+| P1 — if time permits | Rich activity timeline, active-window metadata, deduplication, simple existing-app registry, real build progress, token/cost tracking, basic exclusions and redaction                                                                                                |
+| P2 — future          | Organisation-wide discovery, reliable sensitive-data detection, app editing/versioning, actual long-term savings measurement, complex external integrations, cloud sync, enterprise authentication, independent native app distribution                              |
 
 If time is tight, cut polish and breadth before sacrificing the end-to-end journey or basic safety controls. A simple UI with one working generated utility is better than a beautiful interface with a fake build pipeline.
 
@@ -283,14 +283,14 @@ If time is tight, cut polish and breadth before sacrificing the end-to-end journ
 
 Indicative schedule, not a guarantee. Integration and debugging are the main risks.
 
-| Time | Goal |
-|---|---|
+| Time   | Goal                                                                                                        |
+| ------ | ----------------------------------------------------------------------------------------------------------- |
 | Hour 1 | Agree on demo scope and shared data contracts; set up desktop shell, capture permissions and local storage. |
-| Hour 2 | Connect real screenshot analysis, incremental observations and a minimal activity view. |
-| Hour 3 | Connect opportunity discovery, supporting evidence, savings estimates and approval. |
-| Hour 4 | Generate a specification and a self-contained mini-app; validate generation independently. |
-| Hour 5 | Integrate capture → idea → approval → generation → app library. Test one real task. |
-| Hour 6 | Fix critical bugs, polish essential UI, rehearse the demo and prepare pitch. |
+| Hour 2 | Connect real screenshot analysis, incremental observations and a minimal activity view.                     |
+| Hour 3 | Connect opportunity discovery, supporting evidence, savings estimates and approval.                         |
+| Hour 4 | Generate a specification and a self-contained mini-app; validate generation independently.                  |
+| Hour 5 | Integrate capture → idea → approval → generation → app library. Test one real task.                         |
+| Hour 6 | Fix critical bugs, polish essential UI, rehearse the demo and prepare pitch.                                |
 
 For a three-person team, parallelise:
 
@@ -304,22 +304,22 @@ Agree on the interface contracts and a shared sample payload early. Establish a 
 
 Choose a utility that can work locally without API authentication or complicated dependencies. Perform the task genuinely and let the observed behaviour drive discovery.
 
-| Observed friction | Possible app | Relative difficulty |
-|---|---|---|
-| Manually merging CSV files | CSV merger | Low |
-| Resizing/renaming images individually | Batch image resizer | Low |
-| Repeated currency/margin calculations | Profitability calculator | Low |
-| Repeatedly comparing tabular data | Spreadsheet comparison utility | Low–medium |
-| Manually reformatting text | Text formatting utility | Low |
-| Downloading invoices from multiple websites | Automated invoice collector | High |
-| Pulling live Amazon sales data | Integrated profitability dashboard | High |
+| Observed friction                           | Possible app                       | Relative difficulty |
+| ------------------------------------------- | ---------------------------------- | ------------------- |
+| Manually merging CSV files                  | CSV merger                         | Low                 |
+| Resizing/renaming images individually       | Batch image resizer                | Low                 |
+| Repeated currency/margin calculations       | Profitability calculator           | Low                 |
+| Repeatedly comparing tabular data           | Spreadsheet comparison utility     | Low–medium          |
+| Manually reformatting text                  | Text formatting utility            | Low                 |
+| Downloading invoices from multiple websites | Automated invoice collector        | High                |
+| Pulling live Amazon sales data              | Integrated profitability dashboard | High                |
 
 Recommendation: CSV merger, text formatting utility or batch image resizer. Make the test verifiable with known sample inputs and expected outputs. Only claim the app works if it passes a meaningful task-specific check.
 
 ### Demo narrative
 
 1. Show a user doing a repetitive task.
-2. Show Lumpa's actual observations and supporting screenshots.
+2. Show Loompa's actual observations and supporting screenshots.
 3. Reveal a suggested app the user did not request.
 4. Show the estimated impact and approve the suggestion.
 5. Show the specification and actual generation/validation status.
@@ -328,7 +328,7 @@ Recommendation: CSV merger, text formatting utility or batch image resizer. Make
 
 ## 13. Branding and design
 
-- **Name:** lumpa (lowercase), a playful nod to Willy Wonka's factory workers.
+- **Name:** loompa (lowercase), a playful nod to Willy Wonka's factory workers.
 - **Category:** Personal software factory.
 - **Personality:** imaginative, approachable, playful, premium and technically sophisticated.
 - Avoid generic AI SaaS aesthetics and overly literal chocolate/factory imagery. Balance whimsy with a considered editorial product design.
@@ -340,7 +340,7 @@ Recommendation: CSV merger, text formatting utility or batch image resizer. Make
 
 ### Landing page inspiration
 
-The song *Pure Imagination* from Willy Wonka & the Chocolate Factory is a thematic reference. User-supplied excerpt for internal creative reference:
+The song _Pure Imagination_ from Willy Wonka & the Chocolate Factory is a thematic reference. User-supplied excerpt for internal creative reference:
 
 > Come with me and you'll be  
 > In a world of pure imagination  
@@ -355,9 +355,9 @@ Suggested landing page hero:
 
 **Software you didn't know you needed.**
 
-Lumpa understands how you work and builds software around you.
+Loompa understands how you work and builds software around you.
 
-*Your work is the prompt.*
+_Your work is the prompt._
 
 ### Potential taglines
 
@@ -374,11 +374,11 @@ Lumpa understands how you work and builds software around you.
 
 ## 14. Pitch and positioning
 
-**Elevator pitch:** Lumpa observes how you work, identifies opportunities to make your life easier and proactively builds bespoke software for you. A personal software factory bridging the imagination gap between what's possible with AI and what people actually think to create.
+**Elevator pitch:** Loompa observes how you work, identifies opportunities to make your life easier and proactively builds bespoke software for you. A personal software factory bridging the imagination gap between what's possible with AI and what people actually think to create.
 
 **Key pitch lines:**
 
-- Most vibe-coding tools turn prompts into software. Lumpa turns behaviour into software.
+- Most vibe-coding tools turn prompts into software. Loompa turns behaviour into software.
 - Vibe coding without the prompt.
 - AI has democratised software development, but it hasn't yet democratised product discovery.
 - Everyone is building AI software engineers. We're building an AI product manager that comes with its own engineering team.
@@ -389,13 +389,13 @@ Lumpa understands how you work and builds software around you.
 
 Hi, I'm Keith 👋
 
-I'm ex-Google + ex-Meta (product development). But I can't code *at all*! That said, I've been on a bit of a vibe-coding rampage this year, building all sorts.
+I'm ex-Google + ex-Meta (product development). But I can't code _at all_! That said, I've been on a bit of a vibe-coding rampage this year, building all sorts.
 
 An idea I've been kicking around that fits the hackathon's theme...
 
-🍫 **lumpa: personal software factory.**
+🍫 **loompa: personal software factory.**
 
-*“Want to change the world? There's nothing to it.”* - Willy Wonka
+_“Want to change the world? There's nothing to it.”_ - Willy Wonka
 
 Tons of folk are using ChatGPT but haven't made the leap to building their own software. I think there's an imagination gap.
 
@@ -407,11 +407,11 @@ Anyone interested? 🍫
 
 ## 15. Longer-term vision
 
-Extend Lumpa from individuals to entire organisations. With appropriate consent and privacy controls, understand shared workflows, discover common inefficiencies and build internal software that benefits teams rather than just one person.
+Extend Loompa from individuals to entire organisations. With appropriate consent and privacy controls, understand shared workflows, discover common inefficiencies and build internal software that benefits teams rather than just one person.
 
 Each new employee could benefit from prior discoveries and existing tools. A permission-aware shared registry could make the factory progressively more efficient as more users join. Potentially share useful specifications and apps across organisations, subject to privacy, licensing and access controls.
 
-Lumpa should eventually measure actual usage and outcomes, improve existing apps, retire redundant tools and help people find software they already have. The vision is a continuously operating software factory for every individual or organisation, producing useful software as needs emerge.
+Loompa should eventually measure actual usage and outcomes, improve existing apps, retire redundant tools and help people find software they already have. The vision is a continuously operating software factory for every individual or organisation, producing useful software as needs emerge.
 
 ## 16. Guiding principles
 

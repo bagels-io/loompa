@@ -24,7 +24,7 @@ window.KF = {
 
   // Applications as the applicant filled them in. They do not say the zone or the lot area: the
   // clerk looks those up by parcel number. "batch" 1 is for the recording; batch 2 is held back to
-  // try the generated app on an application lumpa never saw.
+  // try the generated app on an application loompa never saw.
   applications: [
     {
       id: "BP-26-0141",
