@@ -17,10 +17,21 @@ Build on the Mac only (no Xcode on bagels-dev).
 
 ## Connect
 
-In the web app, **Connect a Mac** makes a device token and opens `loompa://pair?server=…&token=…`;
-the app asks before connecting, checks the token with `GET /api/device`, then starts. Or use the
-menu's **Connect to Server…** and paste the server address and token. **Disconnect** in the web
-app revokes the token; the app notices on its next upload (401) and stops.
+In the web app (loompa.bagels.io/app), **Connect a Mac** makes a code and opens
+`loompa://pair?server=…&token=…`; the app asks before connecting, checks the code with
+`GET /api/device`, then starts. Or paste the code into the menu's **Connect to Loompa…** dialog
+(one field; it finds the `lmp_…` code in whatever is pasted, even a whole pair link).
+**Disconnect** in the web app revokes the code; the app notices on its next upload (401) and stops.
+
+The server is `https://loompa.bagels.io` for everyone. For a dev server:
+`defaults write io.bagels.loompa server http://localhost:3292` (`defaults delete io.bagels.loompa server` to undo).
+
+## Release
+
+`./build.sh release` makes a universal `dist/Loompa.zip`; upload it to a GitHub release under
+exactly that name (the landing page links to `releases/latest/download/Loompa.zip`). The app isn't
+notarized: on macOS 15+ people open it once, then allow it in System Settings → Privacy & Security
+→ Open Anyway.
 
 ## What it does
 

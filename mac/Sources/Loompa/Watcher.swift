@@ -22,7 +22,7 @@ final class Watcher {
     private var retry: Timer?
     private var screensAsleep = false
 
-    var connected: Bool { Settings.server != nil && Settings.token != nil }
+    var connected: Bool { Settings.token != nil }
     var hasScreenAccess: Bool { CGPreflightScreenCaptureAccess() }
     var isPaused: Bool {
         if Settings.paused { return true }
@@ -111,7 +111,8 @@ final class Watcher {
     private func send() async {
         defer { changed() }
         waiting = await uploader.count
-        guard let server = Settings.server, let token = Settings.token, waiting > 0 else { return }
+        guard let token = Settings.token, waiting > 0 else { return }
+        let server = Settings.server
         do {
             let n = try await uploader.drain(server: server, token: token)
             if n > 0 {
@@ -206,6 +207,15 @@ final class Watcher {
         changed()
     }
 
+    /// What went wrong connecting, in plain words.
+    static func explain(_ error: Error) -> String {
+        switch error {
+        case UploadError.unauthorized: "That code didn't work. Make a new one in Loompa on the web."
+        case is URLError: "Can't reach Loompa. Check your internet connection."
+        default: error.localizedDescription
+        }
+    }
+
     func handle(url: URL) {
         guard url.scheme == "loompa" else { return }
         let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
@@ -224,7 +234,7 @@ final class Watcher {
                     try await connect(server: server, token: token)
                     Dialogs.info("Loompa is connected", "Signed in as \(Settings.connectedAs ?? "you") on \(URL(string: server)?.host ?? server). A screenshot is taken every \(Settings.intervalMinutes) minutes while you're at the Mac.")
                 } catch {
-                    Dialogs.info("Couldn't connect Loompa", error.localizedDescription)
+                    Dialogs.info("Couldn't connect Loompa", Watcher.explain(error))
                 }
             }
         case "capture" where Settings.testHooks:

@@ -59,7 +59,7 @@ final class MenuController: NSObject, NSMenuDelegate {
 
         menu.addItem(info(headline(), bold: true))
         if let who = Settings.connectedAs, watcher.connected {
-            let host = Settings.server.flatMap { URL(string: $0)?.host } ?? ""
+            let host = URL(string: Settings.server)?.host ?? Settings.server
             menu.addItem(info("\(who) · \(host)"))
         }
         menu.addItem(info(activity()))
@@ -93,12 +93,12 @@ final class MenuController: NSObject, NSMenuDelegate {
 
         menu.addItem(.separator())
         if watcher.connected {
-            if let server = Settings.server, let url = URL(string: server) {
+            if let url = URL(string: Settings.server.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/app") {
                 add("Open Loompa", symbol: "safari") { NSWorkspace.shared.open(url) }
             }
             add("Disconnect…", symbol: "xmark.circle") { [weak self] in self?.confirmDisconnect() }
         } else {
-            add("Connect to Server…", symbol: "link") { [weak self] in self?.showConnect() }
+            add("Connect to Loompa…", symbol: "link") { [weak self] in self?.showConnect() }
         }
         let login = add("Open at Login") { [watcher] in watcher.setOpensAtLogin(!watcher.opensAtLogin) }
         login.state = watcher.opensAtLogin ? .on : .off
@@ -130,13 +130,20 @@ final class MenuController: NSObject, NSMenuDelegate {
 
     // MARK: dialogs
 
-    func showConnect() {
-        guard let (server, token) = Dialogs.askConnect(server: Settings.server ?? Settings.defaultServer) else { return }
+    /// Asks for a code until one works or the person cancels. After a failure the dialog comes
+    /// back with what went wrong and what they typed.
+    func showConnect(typed: String? = nil, problem: String? = nil) {
+        guard let entered = Dialogs.askCode(prefill: typed ?? Dialogs.codeOnClipboard(), problem: problem) else { return }
+        guard let code = Dialogs.code(in: entered) else {
+            showConnect(typed: entered, problem: "That doesn't look like a Loompa code. It starts with lmp_.")
+            return
+        }
         Task {
             do {
-                try await watcher.connect(server: server, token: token)
+                try await watcher.connect(server: Settings.server, token: code)
+                Dialogs.info("Loompa is connected", "A screenshot is taken every \(Settings.intervalMinutes) minutes while you're at the Mac. Pause it any time from the menu bar.")
             } catch {
-                Dialogs.info("Couldn't connect", error.localizedDescription)
+                showConnect(typed: entered, problem: Watcher.explain(error))
             }
         }
     }
@@ -210,31 +217,43 @@ enum Dialogs {
         return alert.runModal() == .alertFirstButtonReturn
     }
 
-    /// Server address and device token, typed or pasted. (The web app's "Connect a Mac" button
-    /// does the same through a loompa:// link.)
-    static func askConnect(server: String) -> (String, String)? {
+    /// The one-field Connect dialog. Returns what was typed (trimmed), or nil for Cancel.
+    static func askCode(prefill: String?, problem: String?) -> String? {
         NSApp.activate()
         let alert = NSAlert()
         alert.messageText = "Connect to Loompa"
-        alert.informativeText = "In Loompa on the web, choose Connect a Mac: it opens this app and connects it. Or paste the server address and the device token here."
-        let serverField = NSTextField(string: server)
-        serverField.placeholderString = Settings.defaultServer
-        let tokenField = NSTextField(string: "") // not secure: a password field brings up password-manager autofill
-        tokenField.placeholderString = "Device token (lmp_…)"
-        for f in [serverField, tokenField] { f.translatesAutoresizingMaskIntoConstraints = false; f.widthAnchor.constraint(equalToConstant: 300).isActive = true }
-        let stack = NSStackView(views: [serverField, tokenField])
-        stack.orientation = .vertical
-        stack.spacing = 8
-        stack.frame = NSRect(x: 0, y: 0, width: 300, height: 56)
-        alert.accessoryView = stack
+        let site = (URL(string: Settings.server)?.host ?? Settings.server) + "/app"
+        var text = "Open \(site), choose Connect a Mac, then paste your code here."
+        if let problem { text = problem + "\n\n" + text }
+        if Settings.serverOverridden { text += "\n\nServer: \(Settings.server)" }
+        alert.informativeText = text
+        if problem != nil { alert.alertStyle = .warning }
+        let field = NSTextField(string: prefill ?? "")
+        field.placeholderString = "Paste your code"
+        field.frame = NSRect(x: 0, y: 0, width: 300, height: 24)
+        alert.accessoryView = field
         alert.addButton(withTitle: "Connect")
         alert.addButton(withTitle: "Cancel")
-        alert.window.initialFirstResponder = tokenField
+        alert.window.initialFirstResponder = field
         guard alert.runModal() == .alertFirstButtonReturn else { return nil }
-        let s = serverField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        let t = tokenField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !s.isEmpty, !t.isEmpty else { return nil }
-        return (s, t)
+        return field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
+    }
+
+    /// The `lmp_…` code in pasted text: the code alone, "Your code: lmp_…", or a whole
+    /// loompa://pair link (only its code is used; the server stays as it is).
+    static func code(in text: String) -> String? {
+        guard let r = text.range(of: #"lmp_[A-Za-z0-9_-]{16,}"#, options: .regularExpression) else { return nil }
+        return String(text[r])
+    }
+
+    /// A code already on the clipboard, to fill the field with. Only read when the person has
+    /// set Loompa to "Always Allow" pasting: otherwise reading it makes macOS (15.4+) ask, which
+    /// is worse than pressing ⌘V.
+    static func codeOnClipboard() -> String? {
+        let board = NSPasteboard.general
+        if #available(macOS 15.4, *), board.accessBehavior != .alwaysAllow { return nil }
+        guard let text = board.string(forType: .string) else { return nil }
+        return code(in: text)
     }
 }
 

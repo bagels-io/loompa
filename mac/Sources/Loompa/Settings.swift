@@ -10,6 +10,8 @@ import Foundation
 enum Settings {
     private static let d = UserDefaults.standard
 
+    /// Everyone uses this one. A dev server can be set with
+    /// `defaults write io.bagels.loompa server http://localhost:3292`, or by a loompa://pair link.
     static let defaultServer = "https://loompa.bagels.io"
     static let intervals = [1, 2, 5, 10, 15, 30]
 
@@ -19,10 +21,12 @@ enum Settings {
         "com.apple.keychainaccess", "com.apple.Passwords",
     ]
 
-    static var server: String? {
-        get { d.string(forKey: "server") }
-        set { d.set(newValue, forKey: "server") }
+    static var server: String {
+        get { d.string(forKey: "server")?.trimmingCharacters(in: .whitespaces).nilIfEmpty ?? defaultServer }
+        set { d.set(newValue == defaultServer ? nil : newValue, forKey: "server") }
     }
+
+    static var serverOverridden: Bool { server != defaultServer }
 
     /// Who the server says this Mac belongs to, shown in the menu.
     static var connectedAs: String? {

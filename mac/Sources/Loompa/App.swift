@@ -20,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var openedWithURL = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.mainMenu = Self.editMenu()
         menu = MenuController()
         Watcher.shared.start()
         // Not connected yet: say so rather than sit silently in the menu bar. Unless the launch
@@ -30,6 +31,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.menu?.showConnect()
             }
         }
+    }
+
+    /// A menu-bar app has no menu bar of its own, so without this ⌘V, ⌘C, ⌘X, ⌘A and ⌘Z do
+    /// nothing in the Connect dialog's field. (Never shown: the app has no windows to be in front.)
+    private static func editMenu() -> NSMenu {
+        let main = NSMenu()
+        let appItem = NSMenuItem()
+        appItem.submenu = NSMenu()
+        main.addItem(appItem)
+        let editItem = NSMenuItem()
+        let edit = NSMenu(title: "Edit")
+        edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: "Redo", action: Selector(("redo:")), keyEquivalent: "Z")
+        edit.addItem(.separator())
+        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editItem.submenu = edit
+        main.addItem(editItem)
+        return main
     }
 
     /// Opened again while running (Finder, Dock, Spotlight): there is no window to bring forward,

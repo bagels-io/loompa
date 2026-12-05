@@ -5,13 +5,21 @@
 #                         A stable identity keeps the Screen Recording grant across rebuilds;
 #                         ad-hoc builds make macOS ask again every time.
 #   ./build.sh install    also quits Loompa, moves the build to /Applications/Loompa.app and opens it.
+#   ./build.sh release    universal (Apple silicon + Intel) build, zipped to dist/Loompa.zip for a
+#                         GitHub release (the landing page links to releases/latest/download/Loompa.zip).
 set -e
 cd "$(dirname "$0")"
-swift build -c release
+if [ "$1" = release ]; then
+    swift build -c release --arch arm64 --arch x86_64
+    BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/Loompa"
+else
+    swift build -c release
+    BIN=.build/release/Loompa
+fi
 APP=dist/Loompa.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp .build/release/Loompa "$APP/Contents/MacOS/Loompa"
+cp "$BIN" "$APP/Contents/MacOS/Loompa"
 cp Info.plist "$APP/Contents/Info.plist"
 cp AppIcon.icns Resources/* "$APP/Contents/Resources/"
 # Stamp the commit this was built from; the menu shows it next to the version.
@@ -25,7 +33,11 @@ if [ -z "$SIGN_ID" ]; then
 fi
 codesign --force --options runtime --entitlements Loompa.entitlements --sign "${SIGN_ID:--}" "$APP"
 echo "Signed with ${SIGN_ID:-ad-hoc}"
-if [ "$1" = install ]; then
+if [ "$1" = release ]; then
+    rm -f dist/Loompa.zip
+    ditto -c -k --keepParent "$APP" dist/Loompa.zip
+    echo "Built dist/Loompa.zip ($(lipo -archs "$APP/Contents/MacOS/Loompa")), from $COMMIT"
+elif [ "$1" = install ]; then
     DEST=/Applications/Loompa.app
     pkill -x Loompa 2>/dev/null || true
     while pgrep -x Loompa >/dev/null; do sleep 0.2; done
