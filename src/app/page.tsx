@@ -21,11 +21,10 @@ export default function Landing() {
 
       <main className="flex flex-1 flex-col items-center justify-center gap-6 px-5 pb-[max(4rem,env(safe-area-inset-bottom))] text-center">
         <h1 className="max-w-3xl text-5xl font-semibold tracking-tight text-balance sm:text-7xl">
-          Software you didn&apos;t know you needed.
+          Your work is the prompt.
         </h1>
         <p className="max-w-xl text-lg text-balance text-muted-foreground sm:text-xl">
-          {site.name} watches how you work and builds the little apps that make it easier.{" "}
-          <em>Your work is the prompt.</em>
+          {site.name} watches how you work and builds the little apps that make it easier.
         </p>
         <div className="flex flex-col items-center gap-3">
           <a href={site.macDownload} className={buttonVariants({ size: "lg" })}>
