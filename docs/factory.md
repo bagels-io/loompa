@@ -1,7 +1,7 @@
 # The factory hand-off
 
 loompa does not build apps itself. An approved idea becomes a **build**, and the software factory
-([softFac](https://github.com/HrxSrv/softFac)) does the rest: it asks loompa for the next build, reports each
+(in [`factory/`](../factory/), its own Node project) does the rest: it asks loompa for the next build, reports each
 stage while it works, and hands back the app. The factory makes every call, so it can run anywhere a coding
 agent is signed in (a laptop, a server) without loompa having to reach it.
 
@@ -19,9 +19,10 @@ Apps tab: a tile per app        ◄── GET /api/apps/<id>/art       its illus
 ## Run it
 
 1. Set `FACTORY_TOKEN` (see `.env.example`). The `/api/factory/*` routes are off without it.
-2. On the machine that builds, in a checkout of softFac:
+2. On the machine that builds (Node 24, Chrome, Claude Code signed in), from this repository:
 
    ```sh
+   cd factory && npm install
    bin/factory worker --url https://<this app> --token <FACTORY_TOKEN>
    ```
 
@@ -68,5 +69,5 @@ acceptance checks with concrete inputs and the expected result (each becomes a c
 
 A built app can keep JSON per user in `app_data`, through `/api/apps/<id>/data/<key>`. The app runs in an
 iframe on loompa's own origin and is **not sandboxed** (a choice for the hackathon): its code runs with the
-signed-in user's session. softFac can build sandboxed apps instead (`"lockdown": true` in its config), which
+signed-in user's session. The factory can build sandboxed apps instead (`"lockdown": true` in `factory/factory.config.json`), which
 cannot save data.

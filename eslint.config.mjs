@@ -17,6 +17,8 @@ const eslintConfig = defineConfig([
     "playwright-report/**",
     "test-results/**",
     "data/**",
+    // The software factory is its own project with its own settings (factory/package.json).
+    "factory/**",
   ]),
 ]);
 
