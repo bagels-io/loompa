@@ -3,8 +3,8 @@
 //
 // AppIcon.icns: design/icon-source.webp (transparent background), filling a full-size squircle on
 // the macOS 1024 grid.
-// Resources/MenuIcon*Template*.png: the same picture drawn as a line glyph (the app window with its
-// three dots and app grid, the foil wrapper folded across its lower half), black + alpha so macOS
+// Resources/MenuIcon*Template*.png: the same picture drawn as a line glyph (the document with its
+// lines of text and bar chart, the foil wrapper folded across its lower half), black + alpha so macOS
 // tints it for light and dark menu bars. "MenuIconBusy" is the wrapper pulled down further: shown
 // for a moment while a screenshot is taken.
 import AppKit
@@ -37,7 +37,7 @@ do {
     try! FileManager.default.createDirectory(atPath: set, withIntermediateDirectories: true)
     // macOS 26+ puts any icon that isn't a full squircle on a grey plate, shrunk: so the icon is
     // the squircle (Apple's grid: 824 of 1024, centred), filled edge to edge with the artwork,
-    // over an orange-to-gold fill for anything the artwork leaves bare.
+    // over an off-white-to-gold fill for anything the artwork leaves bare.
     func squircle(_ r: CGRect) -> CGPath {
         // A superellipse (n = 5), close to Apple's continuous-corner shape.
         let path = CGMutablePath(), n = 5.0, steps = 720
@@ -57,7 +57,7 @@ do {
     master.addPath(squircle(body)); master.clip()
     let gradient = CGGradient(colorsSpace: space, colors: [
         CGColor(red: 0.85, green: 0.62, blue: 0.10, alpha: 1), // gold, bottom
-        CGColor(red: 0.96, green: 0.42, blue: 0.05, alpha: 1), // orange, top
+        CGColor(red: 0.93, green: 0.92, blue: 0.91, alpha: 1), // off-white, top
     ] as CFArray, locations: [0, 1])!
     master.drawLinearGradient(gradient, start: CGPoint(x: 0, y: body.minY), end: CGPoint(x: 0, y: body.maxY), options: [])
     // The artwork a touch larger than the squircle, so its own rounded edge is cut off by it.
@@ -98,16 +98,15 @@ func glyph(size: Int, pulled: CGFloat) -> CGImage {
     let outline = CGPath(roundedRect: body.insetBy(dx: lw / 2, dy: lw / 2), cornerWidth: 3.6, cornerHeight: 3.6, transform: nil)
     c.addPath(outline); c.setLineWidth(lw); c.strokePath()
 
-    // Three dots, top left.
-    for i in 0..<3 {
-        c.fillEllipse(in: CGRect(x: 3.9 + CGFloat(i) * 2.2, y: 12.1, width: 1.5, height: 1.5))
+    // Three lines of text, top left.
+    for (row, length) in [(0, 7.2), (1, 5.0), (2, 4.0)] {
+        let r = CGRect(x: 4.0, y: 12.2 - CGFloat(row) * 2.0, width: CGFloat(length), height: 1.2)
+        c.addPath(CGPath(roundedRect: r, cornerWidth: 0.6, cornerHeight: 0.6, transform: nil)); c.fillPath()
     }
-    // The 2 × 2 app grid, right of centre; its lower row goes behind the wrapper.
-    let cell: CGFloat = 2.7, gap: CGFloat = 0.8
-    let gx: CGFloat = 7.9, gy: CGFloat = 4.9
-    for (i, j) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
-        let r = CGRect(x: gx + CGFloat(i) * (cell + gap), y: gy + CGFloat(j) * (cell + gap), width: cell, height: cell)
-        c.addPath(CGPath(roundedRect: r, cornerWidth: 0.8, cornerHeight: 0.8, transform: nil)); c.fillPath()
+    // A bar chart, right, rising left to right; its foot goes behind the wrapper.
+    for (i, top) in [(0, 8.2), (1, 9.6), (2, 11.2)] {
+        let r = CGRect(x: 9.6 + CGFloat(i) * 1.9, y: 3.0, width: 1.4, height: CGFloat(top) - 3.0)
+        c.addPath(CGPath(roundedRect: r, cornerWidth: 0.5, cornerHeight: 0.5, transform: nil)); c.fillPath()
     }
 
     // The foil wrapper: rises from the left side, sags left of centre, climbs crinkled to the
@@ -115,8 +114,8 @@ func glyph(size: Int, pulled: CGFloat) -> CGImage {
     let drop = pulled * 2.8
     let edge: [CGPoint] = [
         CGPoint(x: 0.6, y: 8.2), CGPoint(x: 2.4, y: 7.2), CGPoint(x: 4.4, y: 5.5), CGPoint(x: 6.4, y: 5.9),
-        CGPoint(x: 8.6, y: 5.3), CGPoint(x: 11.0, y: 7.0), CGPoint(x: 13.4, y: 8.3), CGPoint(x: 15.4, y: 10.2),
-        CGPoint(x: 17.4, y: 11.4),
+        CGPoint(x: 8.6, y: 5.3), CGPoint(x: 11.0, y: 6.3), CGPoint(x: 13.4, y: 7.2), CGPoint(x: 15.4, y: 8.4),
+        CGPoint(x: 17.4, y: 9.6),
     ].map { CGPoint(x: $0.x, y: $0.y - drop * (0.3 + 0.7 * $0.x / 18)) }
     let wrapper = CGMutablePath()
     wrapper.move(to: edge[0])
