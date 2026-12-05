@@ -21,7 +21,7 @@
 
 Everyone has tasks they repeat all day: copying the same details between systems, checking the same rules, typing the same email. A small app could take most of them over, but nobody stops mid-task to think "I should build software for this".
 
-**loompa notices for you.** It watches how you work (with your permission), spots the repetitive parts and suggests a small app for each one. Say yes, and loompa builds it, tests it and adds it to your own app library.
+**loompa notices for you.** It watches how you work (with your permission), spots the repetitive parts and suggests a small app for each one. Say yes, answer a couple of questions, and loompa builds it, tests it and adds it to your own app library.
 
 You never write a prompt. You never even need the idea. Your work is the prompt.
 
@@ -31,8 +31,9 @@ You never write a prompt. You never even need the idea. Your work is the prompt.
 |---|---|---|
 | 👀 | **Watch** | A Mac menu-bar app takes a screenshot every few minutes while you work. You can pause it any time. |
 | 🧠 | **Understand** | AI describes each screenshot: what you're doing, in which app, and whether it looks like manual, repetitive work. Screens showing passwords or private details are flagged and blurred, with the reason shown. |
-| 💡 | **Suggest** | When the same kind of work shows up again and again, loompa proposes an app: a name, what it does, the screenshots that led to it, and grades for impact, effort, confidence and risk. Each idea comes with a short product spec. |
-| 🏭 | **Build** | Approve an idea and loompa's "factory" writes the spec's checks, builds a small self-contained app, and tests it against those checks. |
+| 💡 | **Suggest** | When the same kind of work shows up again and again, loompa proposes an app: a name, what it does, the screenshots that led to it, the time it could save, and grades for impact (chocolate bars), effort (Oompa-Loompas) and confidence. |
+| 📝 | **Finalize** | Pick an idea and loompa asks only what the screenshots couldn't show (the exact rules, the wording of a letter, a past case to check against), with answers pre-filled from what it saw. Then it writes the spec. |
+| 🏭 | **Build** | loompa's "factory" turns the spec into checks before any code, builds a small self-contained app, and tests it against every check. You can watch each stage on the Ideas tab. |
 | 📱 | **Use** | Working apps go into your library, ready to use. If a build fails its checks, loompa says so plainly. |
 
 ## A real example: the permit desk
@@ -50,6 +51,21 @@ That's three systems, one sum and a nearly identical letter, every single time. 
 
 This is the kind of work behind YC's [AI for City Hall](https://www.ycombinator.com/rfs#ai-for-city-hall) request: public servants spending hours on manual steps that software could do. (Everything in the demo is made up: the city, applicants, parcels and addresses.)
 
+## See it in action
+
+These are from the live site, after our team role-played a day at the permit desk.
+
+**Activity:** every screenshot, described by AI, with the repetitive work marked.
+
+<img src="docs/screenshots/activity.png" alt="The Activity tab: screenshots of a permit portal, each with an AI description such as 'Reviewing a permit application' and tags like admin and Repetitive" width="800">
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><b>An idea:</b> what it is, why, the screenshots behind it, and its grades.<br><br><img src="docs/screenshots/idea.png" alt="An idea card for 'Permit Intake Card', graded for impact, effort and confidence, with the screenshots it came from and the problem it solves"></td>
+    <td width="50%" valign="top"><b>The factory:</b> the same idea, built and checked, stage by stage.<br><br><img src="docs/screenshots/factory.png" alt="The factory panel: Intake, Triage, Planning (38 checks), Building (38 of 38 pass), Review and Done, all ticked"></td>
+  </tr>
+</table>
+
 ## What's working today
 
 | | |
@@ -57,15 +73,16 @@ This is the kind of work behind YC's [AI for City Hall](https://www.ycombinator.
 | ✅ **Mac app** | Native menu-bar app. Takes screenshots, pauses when you're away, sends them securely. [Released](https://github.com/bagels-io/loompa/releases/latest). |
 | ✅ **Activity timeline** | The web app shows every screenshot, with the time and an AI description of the work being done. Delete one or many. Live at [loompa.bagels.io](https://loompa.bagels.io). |
 | ✅ **AI screen reading** | Each screenshot is described for about a third of a cent. |
-| 🚧 **Ideas** | Graded idea cards with a product spec for each. Built and tested; not live yet. |
-| 🚧 **Factory and app library** | The factory is in [`factory/`](factory/). It takes an approved spec through six stages (intake, triage, planning, building, review, done), which the Ideas tab shows live, and hands back a tested app that appears on the Apps tab, where it can also save its own data. Tested end to end on a laptop; not live yet, and Approve is not connected to it until the Ideas work lands. See [docs/factory.md](docs/factory.md). |
+| ✅ **Ideas** | "Look for ideas" reads the week's screenshots and proposes graded app ideas, each with the evidence and the time it could save. Live. |
+| ✅ **Finalize** | A few questions, pre-filled from the screenshots, then a spec the factory can build from. Live. |
+| 🚧 **Factory and app library** | The factory is in [`factory/`](factory/). It takes a spec through six stages (intake, triage, planning, building, review, done), which the Ideas tab shows live, and hands back a tested app that appears on the Apps tab, where it can also save its own data. Connected to the live site, where it has built its first app from a real idea (38 of 38 checks); still being hardened. See [docs/factory.md](docs/factory.md). |
 
 ## Under the hood
 
 loompa is two apps that talk to each other: a native Mac app and a web app.
 
 - **Mac app:** written in Swift. It captures every display, notes the front app and window title, skips the lock screen and idle time, and queues uploads when offline.
-- **Web app:** receives the screenshots and keeps each person's data private to them. AI reads every screenshot and returns structured descriptions, and a second AI step turns patterns across many screenshots into graded ideas and specs.
+- **Web app:** receives the screenshots and keeps each person's data private to them. AI reads every screenshot and returns structured descriptions; a second AI step turns patterns across many screenshots into graded ideas, and a third turns a chosen idea and your answers into a spec. Each step's OpenAI model can be set separately, so the slow ones can be swapped for faster ones.
 - **Factory:** a separate program in [`factory/`](factory/) that runs wherever a coding agent is signed in. It asks loompa for the next approved spec, writes the checks before any code, builds the app, has testers who cannot see the code run every check in a browser, has a second agent review the code, and publishes only if nothing fails. It hands back one HTML file and a page showing every check with its screenshot.
 - **Safety:**
   - Text on screen is treated as data, never as instructions, so a screenshot can't steer the AI.
