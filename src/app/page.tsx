@@ -1,6 +1,7 @@
 import { Download, Play } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { PitchVideo as PitchVideoPlayer } from "@/components/pitch-video";
 import { GitHubIcon, Glow, SiteHeader } from "@/components/site-header";
 import { buttonVariants } from "@/components/ui/button";
 import { site } from "@/lib/site";
@@ -113,7 +114,7 @@ function PitchVideo() {
     <section aria-label="The 90-second pitch" className="w-full max-w-4xl">
       <div className="aspect-video w-full overflow-hidden rounded-3xl bg-plum shadow-2xl ring-4 ring-gold/80">
         {site.pitchVideo ? (
-          <video src={site.pitchVideo} controls playsInline preload="metadata" className="size-full" />
+          <PitchVideoPlayer src={site.pitchVideo} />
         ) : (
           <div className="grid size-full place-items-center bg-[radial-gradient(60%_60%_at_50%_45%,rgb(101_44_144/0.55),transparent_75%)] p-6 text-center">
             <div className="grid justify-items-center gap-4">
