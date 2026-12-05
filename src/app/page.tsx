@@ -66,7 +66,7 @@ const STEPS = [
     title: "It watches the work",
     text: "With your OK, a small app on your Mac snaps your screen every few minutes and notes what you were doing. Anything private is left out.",
     image: "/landing/activity.webp",
-    alt: "loompa's Activity tab: a permit clerk's morning, each screenshot described: checking an application, looking up a parcel, reading the zoning code.",
+    alt: "loompa's Activity tab with real screenshots from the Mac app, each described by AI: reviewing a permit application, checking the zoning rules, viewing a parcel record.",
   },
   {
     title: "It spots the opportunities",
