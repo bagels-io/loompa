@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="https://loompa.bagels.io">Website</a> ·
+  <a href="https://loompa.bagels.io/pitch.mp4">The 90-second pitch</a> ·
   <a href="https://github.com/bagels-io/loompa/releases/latest/download/Loompa.zip">Download for Mac</a> ·
   <a href="https://loompa.bagels.io/team">Team</a>
 </p>
@@ -61,10 +62,14 @@ These are from the live site, after our team role-played a day at the permit des
 
 <table>
   <tr>
-    <td width="50%" valign="top"><b>An idea:</b> what it is, why, the screenshots behind it, and its grades.<br><br><img src="docs/screenshots/idea.png" alt="An idea card for 'Permit Intake Card', graded for impact, effort and confidence, with the screenshots it came from and the problem it solves"></td>
+    <td width="50%" valign="top"><b>Ideas:</b> what each app would do, the screenshots behind it, and its grades: chocolate bars for impact, Oompa-Loompas for effort, eyes for confidence.<br><br><img src="docs/screenshots/ideas.png" alt="The Ideas tab: a permit checker graded five chocolate bars for impact, one Oompa-Loompa for effort and five eyes for confidence, and a zoning code assistant beside it"></td>
     <td width="50%" valign="top"><b>The factory:</b> the same idea, built and checked, stage by stage.<br><br><img src="docs/screenshots/factory.png" alt="The factory panel: Intake, Triage, Planning (38 checks), Building (38 of 38 pass), Review and Done, all ticked"></td>
   </tr>
 </table>
+
+**An app the factory built:** the permit intake card, checking the spec's worked example (BP-26-0142): the address and parcel match, every attachment is there, the height is over the zone's limit and the lot coverage is within it.
+
+<img src="docs/screenshots/app.png" alt="The Permit Intake Card's check results: site address Match, parcel number Match, attachments None missing, height Does not comply (13.5 m vs 12.0 m max), lot coverage Complies (76.0% vs 80% max)" width="440">
 
 ## What's working today
 
@@ -75,7 +80,7 @@ These are from the live site, after our team role-played a day at the permit des
 | ✅ **AI screen reading** | Each screenshot is described for about a third of a cent. |
 | ✅ **Ideas** | "Look for ideas" reads the week's screenshots and proposes graded app ideas, each with the evidence and the time it could save. Live. |
 | ✅ **Finalize** | A few questions, pre-filled from the screenshots, then a spec the factory can build from. Live. |
-| 🚧 **Factory and app library** | The factory is in [`factory/`](factory/). It takes a spec through six stages (intake, triage, planning, building, review, done), which the Ideas tab shows live, and hands back a tested app that appears on the Apps tab, where it can also save its own data. Connected to the live site, where it has built its first app from a real idea (38 of 38 checks); still being hardened. See [docs/factory.md](docs/factory.md). |
+| ✅ **Factory and app library** | The factory is in [`factory/`](factory/). It takes a spec through six stages (intake, triage, planning, building, review, done), which the Ideas tab shows live, and hands back a tested app that appears on the Apps tab, where it can also save its own data. It runs on Claude Code or OpenAI Codex, and each app says which models built and tested it. On the permit example, Claude built an app that passed 20 of 20 checks in 13 minutes, and OpenAI one that passed 19 of 19 after its review fixes. Still a prototype: see [docs/factory.md](docs/factory.md). |
 
 ## Under the hood
 
@@ -83,7 +88,7 @@ loompa is two apps that talk to each other: a native Mac app and a web app.
 
 - **Mac app:** written in Swift. It captures every display, notes the front app and window title, skips the lock screen and idle time, and queues uploads when offline.
 - **Web app:** receives the screenshots and keeps each person's data private to them. AI reads every screenshot and returns structured descriptions; a second AI step turns patterns across many screenshots into graded ideas, and a third turns a chosen idea and your answers into a spec. Each step's OpenAI model can be set separately, so the slow ones can be swapped for faster ones.
-- **Factory:** a separate program in [`factory/`](factory/) that runs wherever a coding agent is signed in. It asks loompa for the next approved spec, writes the checks before any code, builds the app, has testers who cannot see the code run every check in a browser, has a second agent review the code, and publishes only if nothing fails. It hands back one HTML file and a page showing every check with its screenshot.
+- **Factory:** a separate program in [`factory/`](factory/) that runs wherever a coding agent (Claude Code or OpenAI Codex) is signed in. It asks loompa for the next approved spec, writes the checks before any code, builds the app, has testers who cannot see the code run every check in a browser, has a second agent review the code, and publishes only if nothing fails. It hands back one HTML file and a page showing every check with its screenshot.
 - **Safety:**
   - Text on screen is treated as data, never as instructions, so a screenshot can't steer the AI.
   - Sensitive screens (passwords, card numbers, private messages, health records) are flagged with a reason, blurred in the timeline, and kept out of idea-finding.

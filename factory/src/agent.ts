@@ -199,8 +199,10 @@ const RUNNERS: Record<string, Runner> = {
 
 // Codex's own sandbox (Seatbelt on macOS, bubblewrap on Linux). Ubuntu's default AppArmor rules stop it on Linux, and a
 // sandboxed shell that cannot start fails quietly (the agent reports success without having written anything), so it
-// is on only on macOS unless SOFTFAC_CODEX_SANDBOX says otherwise.
-const codexSandbox = () => (process.env.SOFTFAC_CODEX_SANDBOX ?? (process.platform === "darwin" ? "on" : "off")) === "on";
+// is off unless SOFTFAC_CODEX_SANDBOX=on.
+// Off by default everywhere: on macOS the sandbox blocks the testers' browser from reaching the app, so
+// no check gets a result and the gate holds the build. SOFTFAC_CODEX_SANDBOX=on turns it back on.
+const codexSandbox = () => (process.env.SOFTFAC_CODEX_SANDBOX ?? "off") === "on";
 let warnedCodex = false;
 
 function once(o: AgentOpts): Promise<AgentResult> {
