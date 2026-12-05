@@ -1,5 +1,7 @@
 # softFac
 
+> Part of [loompa](../README.md): this is the factory that builds the apps loompa proposes. It is its own Node project; run it from this folder (`npm install`, then `bin/factory …`). [docs/loompa.md](docs/loompa.md) describes the hand-off. Its history before it moved here is in [HrxSrv/softFac](https://github.com/HrxSrv/softFac).
+
 A software factory, organised by [Mastra's definition](https://mastra.ai/articles/what-is-ai-software-factory): work comes in through a defined intake, becomes a tracked work item, and moves through fixed stages, **Intake → Triage → Planning → Building → Review → Done**, with agents doing the work between checkpoints and a person making the decisions at three of them. It builds a web app, checks it with tests written before the code by an agent that is not the builder, has the code read by a separate reviewer, and ships only when a person says so. After that it takes change requests and bug reports as tickets that go through the same stages. You make the decisions; you do not read code.
 
 ```

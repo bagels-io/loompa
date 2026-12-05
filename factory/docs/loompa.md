@@ -1,6 +1,6 @@
 # Building for loompa
 
-[loompa](https://github.com/bagels-io/loompa) watches how someone works, proposes a small app, and the person approves it. softFac is the factory behind "Approve": it takes the approved idea's PRD and hands back a tested widget for loompa's Apps section.
+[loompa](../../README.md) watches how someone works, proposes a small app, and the person approves it. This factory (softFac, in loompa's `factory/` folder) is what happens after "Approve": it takes the approved idea's PRD and hands back a tested widget for loompa's Apps section.
 
 ```
 loompa                               softFac                                   loompa
@@ -165,7 +165,7 @@ The worker runs on any machine that has:
 - a coding agent's command line, signed in: [Claude Code](https://claude.com/claude-code) (an account sign-in or an API key), or Antigravity (`agy`), set per stage in `factory.config.json`.
 
 ```sh
-git clone https://github.com/HrxSrv/softFac && cd softFac && npm install
+git clone https://github.com/bagels-io/loompa && cd loompa/factory && npm install
 bin/factory worker --url https://<loompa host> --token <FACTORY_TOKEN>
 # to keep it running: pm2 start "bin/factory worker --url ... --token ..." --name softfac-worker
 ```

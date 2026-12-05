@@ -39,14 +39,14 @@ softFac's first step, questions to a person, is skipped here, because E2EDev han
 ## Steps
 
 ```sh
-# 1. softFac
-git clone https://github.com/HrxSrv/softFac.git
-cd softFac
+# 1. The factory (in loompa)
+git clone https://github.com/bagels-io/loompa.git
+cd loompa/factory
 npm install
 
 # 2. E2EDev, at the exact commit we used
-git clone https://github.com/SCUNLP/E2EDev.git ../E2EDev
-git -C ../E2EDev checkout d280dd144fbff30c237af26c1a76948e2f8857fa
+git clone https://github.com/SCUNLP/E2EDev.git ../../E2EDev
+git -C ../../E2EDev checkout d280dd144fbff30c237af26c1a76948e2f8857fa
 
 # 3. Python packages for E2EDev's tests
 python3 -m venv .venv-e2edev
@@ -54,13 +54,13 @@ python3 -m venv .venv-e2edev
 pip install -r bench/e2edev/requirements.txt
 
 # 4. Check the test setup on the benchmark's own reference apps
-python bench/e2edev/score.py --e2edev ../E2EDev --reference
+python bench/e2edev/score.py --e2edev ../../E2EDev --reference
 
 # 5. Build the 10 apps twice: with softFac, and with one builder alone
-node bench/e2edev/run.ts --e2edev ../E2EDev --jobs 2
+node bench/e2edev/run.ts --e2edev ../../E2EDev --jobs 2
 
 # 6. Score both with E2EDev's tests and compare with the paper
-python bench/e2edev/score.py --e2edev ../E2EDev
+python bench/e2edev/score.py --e2edev ../../E2EDev
 ```
 
 The comparison is written to `bench/e2edev/out/haiku-4-5/RESULTS.md`.
