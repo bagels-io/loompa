@@ -3,7 +3,8 @@
 @AGENTS.md
 
 Read BRIEF.md first: it is the handoff brief from the session that created this
-project (what we're building and which decisions are already made).
+project (what we're building and which decisions are already made). The full product brief
+(flow, screens, data contracts, privacy, scope and demo plan) is docs/PROJECT-BRIEF.md.
 
 Built on the bagels default stack (~/code/switchboard/docs/STACK.md). README.md says what is where.
 
