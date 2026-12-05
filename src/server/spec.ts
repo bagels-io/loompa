@@ -18,6 +18,8 @@ import { env } from "./env";
 
 /** At most this many screenshots go to the model as images. */
 export const MAX_SPEC_IMAGES = 8;
+/** More of them when a page the person pointed to couldn't be read: the screenshots are then the only copy of it. */
+export const MAX_SPEC_IMAGES_UNREAD = 14;
 /** Rounds of questions: the first, and at most one follow-up. */
 export const MAX_ROUNDS = 2;
 const MAX_SOURCES = 8;
@@ -109,6 +111,7 @@ Write the spec in Markdown with these sections: ${PRD_SECTIONS}
 - The person's answers win over the screenshots when they disagree.
 - Copy rules, tables and template wording from the sources exactly. Never invent a number, a rule or wording: if something wasn't given, say so in the spec and list it in open_points.
 - An unanswered question means: use what was seen, and say it is assumed.
+- loompa reads pages from its own server, so a page behind a sign-in can't be read, and a page that draws its content with scripts comes out as only its menus and headings: treat that one as unread too. The person had those pages on screen, so the screenshots are the copy to use.
 - Also fill the summary, short, for the person to check before Build.
 
 Follow-up questions: only when the prompt says they are allowed, and only when an answer leaves a gap that would make the app wrong (a document referred to but not given, a rule with a missing number, answers that contradict each other). Then return up to 4 follow_up questions (same kinds as before), an empty prd and an empty summary. Otherwise follow_up is empty.
@@ -120,7 +123,11 @@ async function callModel<T>(schema: z.ZodType<T>, name: string, instructions: st
   const content: OpenAI.Responses.ResponseInputContent[] = [{ type: "input_text", text: input.text }];
   for (const img of input.images) {
     content.push({ type: "input_text", text: `Screenshot #${img.id}:` });
-    content.push({ type: "input_image", detail: "high", image_url: `data:${img.mime};base64,${img.data.toString("base64")}` });
+    content.push({
+      type: "input_image",
+      detail: "high",
+      image_url: `data:${img.mime};base64,${img.data.toString("base64")}`,
+    });
   }
   const response = await client.responses.parse({
     model: discoveryModel(),
@@ -214,7 +221,10 @@ function ideaText(r: IdeaRow, shots: ShotRow[]): string {
         r.pattern_id,
       )
     : undefined;
-  const list = (json: string) => parse<string[]>(json, []).map((x) => `- ${x}`).join("\n");
+  const list = (json: string) =>
+    parse<string[]>(json, [])
+      .map((x) => `- ${x}`)
+      .join("\n");
   return [
     `# The idea: ${r.name}`,
     r.blurb,
@@ -232,7 +242,9 @@ function ideaText(r: IdeaRow, shots: ShotRow[]): string {
           `#${s.id} ${new Date(s.captured_at).toISOString().slice(0, 16).replace("T", " ")} UTC · ${s.app_name || "unknown app"} · window ${JSON.stringify(s.window_title)}`,
           `   ${s.title}: ${s.activity}`,
           parse<string[]>(s.details, []).length
-            ? `   seen: ${parse<string[]>(s.details, []).map((d) => JSON.stringify(d)).join(", ")}`
+            ? `   seen: ${parse<string[]>(s.details, [])
+                .map((d) => JSON.stringify(d))
+                .join(", ")}`
             : "",
         ]
           .filter(Boolean)
@@ -244,11 +256,28 @@ function ideaText(r: IdeaRow, shots: ShotRow[]): string {
     .join("\n\n");
 }
 
-const modelInput = (r: IdeaRow, extra: string[]): ModelInput => {
+/** What names a page in a screenshot: its #fragment and its file name, such as "BP-26-0141" and "parcels". */
+export function pageWords(url: string): string[] {
+  try {
+    const u = new URL(url);
+    const file = (u.pathname.split("/").pop() ?? "").replace(/\.[a-z0-9]+$/i, "");
+    return [decodeURIComponent(u.hash.slice(1)), file].map((w) => w.trim().toLowerCase()).filter((w) => w.length >= 3);
+  } catch {
+    return [];
+  }
+}
+
+/** `prefer`: words naming pages that couldn't be read. Screenshots that show them go to the model first. */
+const modelInput = (r: IdeaRow, extra: string[], prefer: string[] = [], max = MAX_SPEC_IMAGES): ModelInput => {
   const shots = ideaShots(r);
+  const shows = (s: ShotRow) => {
+    const seen = `${s.window_title} ${s.title} ${s.activity} ${s.details}`.toLowerCase();
+    return prefer.some((w) => seen.includes(w));
+  };
+  const ordered = prefer.length ? [...shots.filter(shows), ...shots.filter((s) => !shows(s))] : shots;
   return {
     text: [ideaText(r, shots), ...extra].filter(Boolean).join("\n\n"),
-    images: loadImages(shots.slice(0, MAX_SPEC_IMAGES)),
+    images: loadImages(ordered.slice(0, max)),
   };
 };
 
@@ -279,7 +308,12 @@ export function htmlToText(html: string): string {
       return ENTITIES[e.toLowerCase()] ?? m;
     })
     .split("\n")
-    .map((l) => l.replace(/[ \t]+/g, " ").replace(/\s*\|\s*$/, "").trim())
+    .map((l) =>
+      l
+        .replace(/[ \t]+/g, " ")
+        .replace(/\s*\|\s*$/, "")
+        .trim(),
+    )
     .filter(Boolean)
     .join("\n");
   return title && !text.startsWith(title) ? `${title}\n${text}` : text;
@@ -296,9 +330,17 @@ export const fetchPage: Fetcher = async (url) => {
     signal: AbortSignal.timeout(15_000),
     headers: { accept: "text/html,text/plain;q=0.9,*/*;q=0.5", "user-agent": "loompa-spec-reader" },
   });
+  // The person's systems are usually behind a sign-in that loompa's server doesn't have.
+  if (res.status === 401 || res.status === 403) throw new Error("It needs a sign-in, which loompa doesn't have");
   if (!res.ok) throw new Error(`The page answered ${res.status}`);
   const type = (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
-  if (type && !type.startsWith("text/") && !type.includes("html") && !type.includes("json") && !type.includes("javascript"))
+  if (
+    type &&
+    !type.startsWith("text/") &&
+    !type.includes("html") &&
+    !type.includes("json") &&
+    !type.includes("javascript")
+  )
     throw new Error(`Not a page loompa can read (${type})`);
   const buf = await res.arrayBuffer();
   if (buf.byteLength > FETCH_BYTES) throw new Error("The page is too big");
@@ -415,7 +457,10 @@ function insertQuestions(r: IdeaRow, round: number, questions: Question[], max: 
   for (const q of questions) {
     const prompt = q.prompt.trim();
     if (!prompt || position >= max) continue;
-    const options = q.options.map((o) => o.trim().slice(0, 200)).filter(Boolean).slice(0, 12);
+    const options = q.options
+      .map((o) => o.trim().slice(0, 200))
+      .filter(Boolean)
+      .slice(0, 12);
     // A choice or checklist without options can't be answered: ask it as text.
     const kind: QuestionKind = (q.kind === "choice" || q.kind === "checklist") && options.length < 2 ? "text" : q.kind;
     const suggested =
@@ -447,7 +492,8 @@ function qaText(questions: QuestionRow[]) {
     .map((q) => {
       const a = q.answer === null || q.answer.trim() === "" || q.answer === "[]" ? "(not answered)" : q.answer;
       const shown = q.kind === "checklist" ? parse<string[]>(a, []).join("; ") || a : a;
-      const options = q.kind === "choice" || q.kind === "checklist" ? ` [options: ${parse<string[]>(q.options, []).join("; ")}]` : "";
+      const options =
+        q.kind === "choice" || q.kind === "checklist" ? ` [options: ${parse<string[]>(q.options, []).join("; ")}]` : "";
       return `Q (round ${q.round}, ${q.kind})${options}: ${q.prompt}\nA: ${shown}`;
     })
     .join("\n\n");
@@ -456,10 +502,18 @@ function qaText(questions: QuestionRow[]) {
 // ---------------------------------------------------------------------------------------------
 // The steps.
 
-function setStatus(id: number, status: SpecStatus, fields: Partial<Pick<IdeaRow, "spec_round" | "spec_error" | "spec_failed_step" | "spec_summary" | "prd">> = {}) {
+function setStatus(
+  id: number,
+  status: SpecStatus,
+  fields: Partial<Pick<IdeaRow, "spec_round" | "spec_error" | "spec_failed_step" | "spec_summary" | "prd">> = {},
+) {
   const set = { spec_status: status, ...fields, updated_at: Date.now() };
   const keys = Object.keys(set) as (keyof typeof set)[];
-  run(`UPDATE ideas SET ${keys.map((k) => `${k} = ?`).join(", ")} WHERE id = ?`, ...keys.map((k) => set[k] as string | number), id);
+  run(
+    `UPDATE ideas SET ${keys.map((k) => `${k} = ?`).join(", ")} WHERE id = ?`,
+    ...keys.map((k) => set[k] as string | number),
+    id,
+  );
 }
 
 /** Writes the first round of questions. Never throws. */
@@ -491,7 +545,12 @@ export async function draftQuestions(email: string, id: number, model: SpecModel
 }
 
 /** Reads the answers and sources, then writes the spec, or one round of follow-up questions. Never throws. */
-export async function writeSpec(email: string, id: number, model: SpecModel = openAISpecModel, fetcher: Fetcher = fetchPage) {
+export async function writeSpec(
+  email: string,
+  id: number,
+  model: SpecModel = openAISpecModel,
+  fetcher: Fetcher = fetchPage,
+) {
   const r = ideaRow(email, id);
   if (!r || r.spec_status !== "writing") return;
   try {
@@ -506,14 +565,34 @@ export async function writeSpec(email: string, id: number, model: SpecModel = op
         return `## Source: ${s.kind === "url" ? s.name : `pasted for "${s.name}"`}\n${body || "(left out: too much text)"}`;
       })
       .join("\n\n");
+    // A page that couldn't be read is not a reason to guess: the person had it on screen, so the model gets
+    // more of the screenshots (those showing that page first) and is told to take what it needs from them,
+    // and to ask for the page's text when the screenshots don't show it.
+    const unread = sources.filter((x) => x.kind === "url" && x.error);
+    const unreadText = unread.length
+      ? [
+          "# Pages that couldn't be read",
+          ...unread.map((x) => `- ${x.name}: ${x.error}`),
+          'The person had these pages on screen while working, so the screenshots are the only copy of them. Take what the app needs from the screenshots of these pages (the images, and the "seen" lines above): a value, a rule or wording that is legible there counts as given, not assumed.',
+          followUpAllowed
+            ? "If something the app needs from one of these pages is not legible in any screenshot, ask the person to paste that part of the page: a follow-up question of kind document that names the page."
+            : "If something the app needs from one of these pages is not legible in any screenshot, list it in open_points.",
+        ].join("\n")
+      : "";
     const written = await model.write(
-      modelInput(r, [
-        `# The person's answers\n${qaText(questions) || "(no questions were asked)"}`,
-        sources.length ? `# Sources (as text)\n${sourcesText}` : "",
-        followUpAllowed
-          ? "Follow-up questions are allowed this time (one round only)."
-          : "Follow-up questions are NOT allowed: write the spec now, listing anything still missing in open_points.",
-      ]),
+      modelInput(
+        r,
+        [
+          `# The person's answers\n${qaText(questions) || "(no questions were asked)"}`,
+          sources.length ? `# Sources (as text)\n${sourcesText}` : "",
+          unreadText,
+          followUpAllowed
+            ? "Follow-up questions are allowed this time (one round only)."
+            : "Follow-up questions are NOT allowed: write the spec now, listing anything still missing in open_points.",
+        ],
+        unread.flatMap((x) => pageWords(x.name)),
+        unread.length ? MAX_SPEC_IMAGES_UNREAD : MAX_SPEC_IMAGES,
+      ),
     );
 
     if (followUpAllowed && written.follow_up.length) {
@@ -525,7 +604,11 @@ export async function writeSpec(email: string, id: number, model: SpecModel = op
     }
     const prd = written.prd.trim();
     if (prd.length < 20) throw new Error("The spec came back empty");
-    const clean = (a: string[], max: number) => a.map((x) => x.trim().slice(0, 400)).filter(Boolean).slice(0, max);
+    const clean = (a: string[], max: number) =>
+      a
+        .map((x) => x.trim().slice(0, 400))
+        .filter(Boolean)
+        .slice(0, max);
     const s = written.summary;
     const summary: SpecSummary = {
       what: s.what.trim().slice(0, 600),
@@ -596,7 +679,12 @@ export function specState(email: string, id: number, now = Date.now()): SpecStat
 }
 
 export const Answers = z
-  .array(z.object({ id: z.number().int(), answer: z.union([z.string().max(200_000), z.array(z.string().max(500)).max(20)]) }))
+  .array(
+    z.object({
+      id: z.number().int(),
+      answer: z.union([z.string().max(200_000), z.array(z.string().max(500)).max(20)]),
+    }),
+  )
   .max(20);
 
 function saveAnswers(r: IdeaRow, answers: z.infer<typeof Answers>) {
@@ -606,7 +694,9 @@ function saveAnswers(r: IdeaRow, answers: z.infer<typeof Answers>) {
     if (!q) continue;
     const value =
       q.kind === "checklist"
-        ? JSON.stringify((Array.isArray(a.answer) ? a.answer : []).filter((o) => parse<string[]>(q.options, []).includes(o)))
+        ? JSON.stringify(
+            (Array.isArray(a.answer) ? a.answer : []).filter((o) => parse<string[]>(q.options, []).includes(o)),
+          )
         : Array.isArray(a.answer)
           ? a.answer.join("\n")
           : a.answer;
@@ -661,7 +751,13 @@ export function specAction(email: string, id: number, a: SpecAction): "draft" | 
 }
 
 /** Runs what specAction asked for. Never throws. */
-export function runSpecStep(email: string, id: number, step: "draft" | "write" | null, model?: SpecModel, fetcher?: Fetcher) {
+export function runSpecStep(
+  email: string,
+  id: number,
+  step: "draft" | "write" | null,
+  model?: SpecModel,
+  fetcher?: Fetcher,
+) {
   if (step === "draft") return draftQuestions(email, id, model);
   if (step === "write") return writeSpec(email, id, model, fetcher);
   return Promise.resolve();

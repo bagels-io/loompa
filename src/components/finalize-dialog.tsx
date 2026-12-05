@@ -88,7 +88,8 @@ export function FinalizeDialog({
         const data = await res.json();
         if (stop) return;
         if (!res.ok) return setError(data.error ?? "That didn't work.");
-        if ((data as SpecState).status === "" && (data as SpecState).idea_status === "new") await call({ action: "start" });
+        if ((data as SpecState).status === "" && (data as SpecState).idea_status === "new")
+          await call({ action: "start" });
         else take(data as SpecState);
       } catch {
         if (!stop) setError("Couldn't reach loompa. Try again.");
@@ -297,7 +298,11 @@ function QuestionField({
 
   const head = (
     <div className="grid gap-0.5">
-      <label htmlFor={q.kind === "choice" || q.kind === "checklist" ? undefined : id} id={`${id}-label`} className="font-medium">
+      <label
+        htmlFor={q.kind === "choice" || q.kind === "checklist" ? undefined : id}
+        id={`${id}-label`}
+        className="font-medium"
+      >
         <span className="text-muted-foreground">{n}. </span>
         {q.prompt}
       </label>
@@ -311,7 +316,10 @@ function QuestionField({
         {head}
         <div role="radiogroup" aria-labelledby={`${id}-label`} className="grid gap-1">
           {q.options.map((o) => (
-            <label key={o} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border px-3 text-sm has-checked:border-primary has-checked:bg-primary/5">
+            <label
+              key={o}
+              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border px-3 text-sm has-checked:border-primary has-checked:bg-primary/5"
+            >
               <input
                 type="radio"
                 name={id}
@@ -364,7 +372,7 @@ function QuestionField({
       />
       {q.kind === "document" && (
         <div className="flex flex-wrap items-center gap-2">
-          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm hover:bg-muted focus-within:ring-3 focus-within:ring-ring/50">
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm focus-within:ring-3 focus-within:ring-ring/50 hover:bg-muted">
             <FileUp className="size-4" aria-hidden />
             Upload a text or HTML file
             <input
@@ -430,8 +438,9 @@ function Summary({ spec }: { spec: SpecState }) {
             {spec.sources.map((src, i) => (
               <li key={i} className="min-w-0 break-words">
                 {src.error ? (
-                  <span className="text-destructive">
-                    Couldn&apos;t read {src.name}: {src.error}
+                  <span className="text-muted-foreground">
+                    <span className="font-mono text-xs">{src.name}</span>: couldn&apos;t be read ({src.error}), so
+                    loompa used your screenshots of it
                   </span>
                 ) : (
                   <span className="text-muted-foreground">
