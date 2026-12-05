@@ -180,7 +180,7 @@ export type Found = z.infer<typeof Found>;
 function PRD_GUIDE() {
   return [
     "A product requirements document in Markdown for a software factory that will build the app as one",
-    "self-contained HTML page with no network access, where the person types or pastes their data in.",
+    "self-contained HTML page that can read pages and data files at addresses the PRD names (on loompa's own site, or a site that allows it), and otherwise takes what the person types or pastes.",
     "Sections: ## Problem, ## Users, ## What it does (numbered features), ## Rules (every rule, limit,",
     "formula and lookup table seen, with exact numbers and units), ## Wording (exact text of anything the",
     "app must show or write, such as a letter, with placeholders), ## Acceptance checks (at least 3, each",
