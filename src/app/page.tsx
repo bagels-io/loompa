@@ -19,7 +19,7 @@ export default function Landing() {
         </Link>
       </SiteHeader>
 
-      <main className="flex flex-1 flex-col items-center justify-center gap-6 px-5 pb-[max(4rem,env(safe-area-inset-bottom))] text-center">
+      <main className="flex flex-1 flex-col items-center justify-center gap-6 px-5 pb-8 text-center">
         <h1 className="max-w-3xl text-5xl font-semibold tracking-tight text-balance sm:text-7xl">
           Your work is the prompt.
         </h1>
@@ -33,6 +33,14 @@ export default function Landing() {
           </a>
         </div>
       </main>
+
+      {/* The line Wonka borrows, from Arthur O'Shaughnessy's "Ode" (1874, public domain). */}
+      <figure className="px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center">
+        <blockquote className="font-serif text-base text-balance text-foreground/80 italic sm:text-lg">
+          &ldquo;We are the music makers, and we are the dreamers of dreams.&rdquo;
+        </blockquote>
+        <figcaption className="mt-1 text-xs text-muted-foreground">Arthur O&apos;Shaughnessy, Ode, 1874</figcaption>
+      </figure>
     </div>
   );
 }
