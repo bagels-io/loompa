@@ -9,12 +9,18 @@ import { TEAM_COOKIE, TEAM_COOKIE_MAX_AGE, cookieMatches, keyMatches, teamCookie
 
 const DEVICE_ROUTES = new Set(["/api/captures", "/api/device"]);
 
+/** The demo pages' folder: plain files from public/demo/. */
+export const isDemo = (pathname: string) => pathname.startsWith("/demo/") && !pathname.includes("..");
+
 export async function proxy(req: NextRequest) {
   const headers = new Headers(req.headers);
   // Never trust these from the outside: only the gate sets them.
   for (const h of ["x-auth-user", "x-auth-name"]) headers.delete(h);
   const gate = env().GATE;
   if (gate === "none") return NextResponse.next({ request: { headers } });
+  // The demo's made-up city pages (public/demo/) are public: nothing in them is private, and
+  // loompa's own server reads them when they're given as sources while finalizing an idea.
+  if (isDemo(req.nextUrl.pathname)) return NextResponse.next({ request: { headers } });
   // The Mac app has no login cookie: it sends a device token, which these routes check themselves.
   if (DEVICE_ROUTES.has(req.nextUrl.pathname) && /^Bearer\s/i.test(req.headers.get("authorization") ?? "")) {
     return NextResponse.next({ request: { headers } });
