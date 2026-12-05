@@ -20,6 +20,8 @@ import { env } from "./env";
 
 /** At most this many screenshots go to the model as images. */
 export const MAX_SPEC_IMAGES = 8;
+/** More of them when a page the person pointed to couldn't be read: the screenshots are then the only copy of it. */
+export const MAX_SPEC_IMAGES_UNREAD = 14;
 /** At most this many questions: only what a working app can't do without. */
 export const MAX_QUESTIONS = 3;
 const MAX_SOURCES = 8;
@@ -77,7 +79,12 @@ export const Written = z.object({
 });
 export type Written = z.infer<typeof Written>;
 
-export type ModelInput = { text: string; images: { id: number; mime: string; data: Buffer }[] };
+export type ModelInput = {
+  text: string;
+  images: { id: number; mime: string; data: Buffer }[];
+  /** Send the images at full detail, whatever the step's setting: they are the only copy of a page. */
+  fullDetail?: boolean;
+};
 /** The two model calls. Swappable in tests. */
 export type SpecModel = {
   ask: (input: ModelInput) => Promise<Asked>;
@@ -108,6 +115,7 @@ Write the spec in Markdown with these sections: ${PRD_SECTIONS}
 - The person's answers win over the screenshots when they disagree.
 - Copy rules, tables and template wording from the sources exactly. Never invent a number, a rule or wording: if something wasn't given, say so in the spec and list it in open_points.
 - An unanswered question means: use what was seen, and say it is assumed.
+- loompa reads pages from its own server, so a page behind a sign-in can't be read, and a page that draws its content with scripts comes out as only its menus and headings: treat that one as unread too. The person had those pages on screen, so the screenshots are the copy to use.
 - Also fill the summary, short, for the person to check before Build.
 
 Write it now, in one go: there are no more questions. Keep it to what the app needs to work correctly; no nice-to-haves.
@@ -127,7 +135,8 @@ async function callModel<T>(
     content.push({ type: "input_text", text: `Screenshot #${img.id}:` });
     content.push({
       type: "input_image",
-      detail: aiSettings(step).detail,
+      // Full detail when the screenshots are the only copy of a page; otherwise the step's setting.
+      detail: input.fullDetail ? "high" : aiSettings(step).detail,
       image_url: `data:${img.mime};base64,${img.data.toString("base64")}`,
     });
   }
@@ -257,11 +266,28 @@ function ideaText(r: IdeaRow, shots: ShotRow[]): string {
     .join("\n\n");
 }
 
-const modelInput = (r: IdeaRow, extra: string[]): ModelInput => {
+/** What names a page in a screenshot: its #fragment and its file name, such as "BP-26-0141" and "parcels". */
+export function pageWords(url: string): string[] {
+  try {
+    const u = new URL(url);
+    const file = (u.pathname.split("/").pop() ?? "").replace(/\.[a-z0-9]+$/i, "");
+    return [decodeURIComponent(u.hash.slice(1)), file].map((w) => w.trim().toLowerCase()).filter((w) => w.length >= 3);
+  } catch {
+    return [];
+  }
+}
+
+/** `prefer`: words naming pages that couldn't be read. Screenshots that show them go to the model first. */
+const modelInput = (r: IdeaRow, extra: string[], prefer: string[] = [], max = MAX_SPEC_IMAGES): ModelInput => {
   const shots = ideaShots(r);
+  const shows = (s: ShotRow) => {
+    const seen = `${s.window_title} ${s.title} ${s.activity} ${s.details}`.toLowerCase();
+    return prefer.some((w) => seen.includes(w));
+  };
+  const ordered = prefer.length ? [...shots.filter(shows), ...shots.filter((s) => !shows(s))] : shots;
   return {
     text: [ideaText(r, shots), ...extra].filter(Boolean).join("\n\n"),
-    images: loadImages(shots.slice(0, MAX_SPEC_IMAGES)),
+    images: loadImages(ordered.slice(0, max)),
   };
 };
 
@@ -314,6 +340,8 @@ export const fetchPage: Fetcher = async (url) => {
     signal: AbortSignal.timeout(15_000),
     headers: { accept: "text/html,text/plain;q=0.9,*/*;q=0.5", "user-agent": "loompa-spec-reader" },
   });
+  // The person's systems are usually behind a sign-in that loompa's server doesn't have.
+  if (res.status === 401 || res.status === 403) throw new Error("It needs a sign-in, which loompa doesn't have");
   if (!res.ok) throw new Error(`The page answered ${res.status}`);
   const type = (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
   if (
@@ -546,12 +574,31 @@ export async function writeSpec(
         return `## Source: ${s.kind === "url" ? s.name : `pasted for "${s.name}"`}\n${body || "(left out: too much text)"}`;
       })
       .join("\n\n");
-    const written = await model.write(
-      modelInput(r, [
-        `# The person's answers\n${qaText(questions) || "(no questions were asked)"}`,
-        sources.length ? `# Sources (as text)\n${sourcesText}` : "",
-      ]),
-    );
+    // A page that couldn't be read is not a reason to guess: the person had it on screen, so the model gets
+    // more of the screenshots (those showing that page first) and is told to take what it needs from them,
+    // and to ask for the page's text when the screenshots don't show it.
+    const unread = sources.filter((x) => x.kind === "url" && x.error);
+    const unreadText = unread.length
+      ? [
+          "# Pages that couldn't be read",
+          ...unread.map((x) => `- ${x.name}: ${x.error}`),
+          'The person had these pages on screen while working, so the screenshots are the only copy of them. Take what the app needs from the screenshots of these pages (the images, and the "seen" lines above): a value, a rule or wording that is legible there counts as given, not assumed.',
+          "If something the app needs from one of these pages is not legible in any screenshot, list it in open_points.",
+        ].join("\n")
+      : "";
+    const written = await model.write({
+      ...modelInput(
+        r,
+        [
+          `# The person's answers\n${qaText(questions) || "(no questions were asked)"}`,
+          sources.length ? `# Sources (as text)\n${sourcesText}` : "",
+          unreadText,
+        ],
+        unread.flatMap((x) => pageWords(x.name)),
+        unread.length ? MAX_SPEC_IMAGES_UNREAD : MAX_SPEC_IMAGES,
+      ),
+      fullDetail: unread.length > 0,
+    });
 
     const prd = written.prd.trim();
     if (prd.length < 20) throw new Error("The spec came back empty");

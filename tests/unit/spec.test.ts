@@ -11,6 +11,7 @@ import { discoveryState, resetDiscovery, runDiscovery, startDiscovery, type Foun
 import {
   draftQuestions,
   htmlToText,
+  pageWords,
   specAction,
   specState,
   urlsIn,
@@ -222,6 +223,23 @@ describe("finalize: questions, then the spec", () => {
       ["url", "The page answered 404"],
       ["document", ""],
     ]);
+  });
+
+  it("falls back on the screenshots when a page can't be read, and may ask for it to be pasted", async () => {
+    const m = model([]);
+    const { questions: q } = await start(m);
+    await submit(m, [{ id: q[0].id, answer: "http://broken.test/portal.html#ePermits" }]);
+    const input = m.write.mock.calls[0][0];
+    expect(input.text).toContain(
+      "# Pages that couldn't be read\n- http://broken.test/portal.html#ePermits: The page answered 404",
+    );
+    expect(input.text).toContain("counts as given, not assumed");
+    expect(input.text).toContain("list it in open_points");
+    expect(input.fullDetail).toBe(true); // the screenshots are the only copy of that page
+    expect(input.images).toHaveLength(2); // every screenshot the idea has, up to the higher limit
+    // What names the page in a screenshot: its #fragment and its file name.
+    expect(pageWords("https://city.test/demo/parcels.html#KF-102-014")).toEqual(["kf-102-014", "parcels"]);
+    expect(pageWords("not an address")).toEqual([]);
   });
 
   it("writes the spec straight after one round of questions, with no follow-ups", async () => {

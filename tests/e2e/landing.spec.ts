@@ -8,6 +8,8 @@ test("the landing page offers the Mac download", async ({ page }) => {
     /releases\/latest\/download\/Loompa\.zip$/,
   );
   await expect(page.getByText("If you can do it twice, loompa can build it once.")).toBeVisible();
+  // The pitch video's place, with a placeholder until the video is ready.
+  await expect(page.getByRole("region", { name: "The 90-second pitch" })).toContainText("Coming soon.");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });

@@ -436,8 +436,9 @@ function Summary({ spec }: { spec: SpecState }) {
             {spec.sources.map((src, i) => (
               <li key={i} className="min-w-0 break-words">
                 {src.error ? (
-                  <span className="text-destructive">
-                    Couldn&apos;t read {src.name}: {src.error}
+                  <span className="text-muted-foreground">
+                    <span className="font-mono text-xs">{src.name}</span>: couldn&apos;t be read ({src.error}), so
+                    loompa used your screenshots of it
                   </span>
                 ) : (
                   <span className="text-muted-foreground">
