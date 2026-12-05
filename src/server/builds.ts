@@ -52,6 +52,10 @@ export type Manifest = {
   acceptance?: { total: number; passed: number };
   review?: { decision?: string; blocking?: number; advice?: number } | null;
   uses_saved_data?: boolean;
+  /** Which model did each job, as the factory names them: "claude-opus-5-5", "codex:gpt-5.4@low". */
+  models?: { plan?: string; build?: string; test?: string; review?: string };
+  /** Set instead of models when the app was not made by the factory, e.g. "hand, not the factory". */
+  built_by?: string;
 };
 
 type Row = Omit<Build, "stages" | "checks" | "agents" | "live" | "manifest" | "has_evidence" | "has_art"> & {

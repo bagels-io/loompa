@@ -1,3 +1,4 @@
+import { madeBy } from "@/lib/models";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -53,6 +54,7 @@ async function Library() {
             id: b.id,
             name: b.name,
             blurb: b.blurb,
+            madeBy: madeBy(b.manifest),
             hasArt: b.has_art,
             height: b.manifest?.embed?.height,
           }))}

@@ -10,6 +10,8 @@ export type LibraryApp = {
   id: number;
   name: string;
   blurb: string;
+  /** Which models built and tested it, e.g. "Built by Claude Opus 5.5 · tested by OpenAI GPT-5.4". */
+  madeBy: string;
   hasArt: boolean;
   height?: number;
 };
@@ -44,6 +46,7 @@ export function AppLibrary({ apps }: { apps: LibraryApp[] }) {
               <span className="grid gap-1 border-t p-4">
                 <span className="font-medium">{a.name}</span>
                 {a.blurb && <span className="line-clamp-2 text-sm text-muted-foreground">{a.blurb}</span>}
+                {a.madeBy && <span className="pt-1 text-xs text-muted-foreground/80">{a.madeBy}</span>}
               </span>
             </button>
           </li>

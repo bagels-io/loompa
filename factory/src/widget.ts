@@ -5,7 +5,7 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { freePort, sh } from "./app.ts";
-import { ROOT, cfg, exists, loadState, log, read, readJson, readYaml, write, writeJson } from "./util.ts";
+import { ROOT, cfg, exists, loadState, log, modelFor, read, readJson, readYaml, write, writeJson } from "./util.ts";
 import type { Run } from "./util.ts";
 
 // What the host must put on the iframe, and what the factory's test server sends. Scripts and forms only:
@@ -236,6 +236,8 @@ export async function publishWidget(run: Run): Promise<string | null> {
     scan: { forbidden_uses_found: scan.length, items: scan.slice(0, 20) },
     source: state.intake?.source ?? null,
     factory: "softFac",
+    // Which tool and model did each job, as configured for this run ("claude-opus-5-5", "codex:gpt-5.4@low").
+    models: { plan: modelFor("planner"), build: modelFor("builder"), test: modelFor("tester"), review: modelFor("reviewer") },
   };
   writeJson(path.join(dir, "manifest.json"), manifest);
   log(`Widget written to ${path.relative(process.cwd(), dir)} (${Math.round(manifest.bytes / 1024)} KB, ${manifest.checks.passed} of ${manifest.checks.total} checks pass)`);
