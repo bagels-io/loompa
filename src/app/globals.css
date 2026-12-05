@@ -159,10 +159,13 @@
    stepped through once with the original timings, then held on the open icon. Reduced motion: the open icon. */
 .unwrap-icon {
   background: url(/landing/unwrap-frames.webp) 0 0 / 1000% 100% no-repeat;
-  animation: unwrap 1.165s step-end 0.3s forwards;
+}
+.unwrap-icon.unwrap-play {
+  animation: unwrap 1.165s step-end 0.4s forwards;
 }
 @media (prefers-reduced-motion: reduce) {
-  .unwrap-icon {
+  .unwrap-icon,
+  .unwrap-icon.unwrap-play {
     animation: none;
     background-position: 100% 0;
   }
