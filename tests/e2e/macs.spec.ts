@@ -8,7 +8,7 @@ test("connect a Mac, receive a screenshot, disconnect", async ({ page, request }
 
   // The button opens loompa://pair: the browser has nothing for that scheme, so the page stays.
   await page.getByRole("button", { name: "Connect a Mac" }).click();
-  const tokenField = page.getByLabel("Device token");
+  const tokenField = page.getByLabel("Your code");
   await expect(tokenField).toHaveValue(/^lmp_/);
   const token = await tokenField.inputValue();
 
