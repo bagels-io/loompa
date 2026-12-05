@@ -379,7 +379,7 @@ function IdeaCard({
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => onDecide("approve")} disabled={busy}>
             {busy ? <Loader2 className="animate-spin" aria-hidden /> : <Check aria-hidden />}
-            Approve and build
+            Finalize
           </Button>
           <Button variant="outline" onClick={() => onDecide("dismiss")} disabled={busy}>
             <X aria-hidden />
