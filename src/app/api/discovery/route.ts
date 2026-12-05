@@ -9,7 +9,6 @@ const noStore = { "cache-control": "private, no-store" };
 export async function GET() {
   await connection();
   const email = await ownerEmail();
-  if (!email) return Response.json({ error: "Not signed in" }, { status: 401 });
   return Response.json(discoveryState(email), { headers: noStore });
 }
 
@@ -20,7 +19,6 @@ const Body = z.object({ with_images: z.boolean().default(false) });
 export async function POST(req: Request) {
   await connection();
   const email = await ownerEmail();
-  if (!email) return Response.json({ error: "Not signed in" }, { status: 401 });
   const body = Body.safeParse(await req.json().catch(() => ({})));
   if (!body.success) return Response.json({ error: "Send { with_images: true | false }" }, { status: 400 });
   const state = discoveryState(email);
@@ -35,7 +33,6 @@ export async function POST(req: Request) {
 export async function DELETE() {
   await connection();
   const email = await ownerEmail();
-  if (!email) return Response.json({ error: "Not signed in" }, { status: 401 });
   try {
     resetDiscovery(email);
   } catch (err) {

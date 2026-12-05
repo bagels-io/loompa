@@ -21,7 +21,6 @@ const fail = (err: unknown) => {
 export async function GET(_req: Request, ctx: RouteContext<"/api/ideas/[id]/spec">) {
   await connection();
   const { email, id } = await who(ctx);
-  if (!email) return Response.json({ error: "Not signed in" }, { status: 401 });
   if (id === null) return Response.json({ error: "No such idea" }, { status: 404 });
   try {
     return Response.json(specState(email, id), { headers: noStore });
@@ -44,7 +43,6 @@ const Body = z.discriminatedUnion("action", [
 export async function POST(req: Request, ctx: RouteContext<"/api/ideas/[id]/spec">) {
   await connection();
   const { email, id } = await who(ctx);
-  if (!email) return Response.json({ error: "Not signed in" }, { status: 401 });
   if (id === null) return Response.json({ error: "No such idea" }, { status: 404 });
   const body = Body.safeParse(await req.json().catch(() => null));
   if (!body.success) return Response.json({ error: "Send { action, answers? }" }, { status: 400 });

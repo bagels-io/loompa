@@ -1,4 +1,4 @@
-// GATE=key: a shared team link instead of SSO, for a public deploy that only the team should use.
+// GATE=key: a shared team link, for a public deploy that only the team should use.
 // Opening any page with ?key=<TEAM_KEY> sets a cookie holding a hash of the key; after that the
 // browser is let in. The Mac app doesn't use this: it sends its device token (see src/proxy.ts).
 import crypto from "node:crypto";

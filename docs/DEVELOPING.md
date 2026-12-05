@@ -20,7 +20,7 @@ npm run build && npm run test:e2e # Playwright at phone and desktop widths
 | `src/server/db.ts`                                    | SQLite (node:sqlite): `all`, `get`, `run`, plain SQL.                                                                                    |
 | `migrations/`                                         | Numbered SQL files, applied in order on first use; `PRAGMA user_version` records the last.                                               |
 | `src/server/env.ts`                                   | Environment variables, checked with Zod. The list is in `.env.example`.                                                                  |
-| `src/proxy.ts`, `src/server/gate.ts`                  | Optional bagels.io SSO login (`GATE=sso`); `src/server/user.ts` says who is signed in.                                                   |
+| `src/proxy.ts`, `src/server/team-key.ts`              | Who can open the app: the team link (`GATE=key`) or open (`GATE=none`). No accounts: `src/server/user.ts` has the one shared owner.      |
 | `src/server/analysis.ts`                              | AI descriptions of each screenshot (OpenAI). Off without `OPENAI_API_KEY`.                                                               |
 | `mac/`                                                | The Mac menu-bar app that sends screenshots (Swift; see `mac/README.md`).                                                                |
 | `src/server/devices.ts`, `src/server/captures.ts`     | Device tokens and screenshot storage (`DATA_DIR/captures`); routes in `src/app/api/`.                                                    |
@@ -31,9 +31,8 @@ npm run build && npm run test:e2e # Playwright at phone and desktop widths
 ## Going live
 
 1. Add `sites/<domain>.yml` in `bagels-io/infra` (`deploy: deploy.sh`, `app: { port, pm2: loompa }`,
-   `gate: sso` or `none`), and set the same port in `ecosystem.config.cjs` / `deploy.sh`.
-2. In the site folder's `.env`: `APP_URL`, and `GATE=sso` plus `BAGELS_GATE_RESOLVE=127.0.0.1` for a
-   private app.
+   `gate: none`), and set the same port in `ecosystem.config.cjs` / `deploy.sh`.
+2. In the site folder's `.env`: `APP_URL`, and `GATE=key` with a `TEAM_KEY` to keep the app to the team.
 3. Push to the deploy branch.
 
 Stack and the reasons for it: ~/code/switchboard/docs/STACK.md.

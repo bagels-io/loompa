@@ -6,8 +6,7 @@ import { FactoryPanel } from "@/components/factory-panel";
 import { IdeasPanel } from "@/components/ideas-panel";
 import { listBuilds } from "@/server/builds";
 import { discoveryState, newSignals } from "@/server/discovery";
-import { env } from "@/server/env";
-import { currentUser } from "@/server/user";
+import { ownerEmail } from "@/server/user";
 
 // Ideas: apps loompa suggests from what it has seen, and the factory that builds the ones you approve.
 export default function Ideas() {
@@ -60,14 +59,14 @@ const time = (ms: number) => new Date(ms).toISOString().slice(0, 16).replace("T"
 
 async function Suggested() {
   await connection();
-  const email = (await currentUser())?.email ?? (env().GATE !== "sso" ? "local" : null);
+  const email = await ownerEmail();
   if (!email) return null;
   return <IdeasPanel initial={discoveryState(email)} />;
 }
 
 async function Factory() {
   await connection();
-  const email = (await currentUser())?.email ?? (env().GATE !== "sso" ? "local" : null);
+  const email = await ownerEmail();
   return <FactoryPanel initial={email ? listBuilds(email) : []} />;
 }
 
@@ -77,7 +76,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 // by app. The Ideas panel refreshes this page when a look finishes.
 async function Signals() {
   await connection();
-  const email = (await currentUser())?.email ?? (env().GATE !== "sso" ? "local" : null);
+  const email = await ownerEmail();
   if (!email) return null;
   const { patterns, run } = discoveryState(email);
   const fresh = newSignals(email);

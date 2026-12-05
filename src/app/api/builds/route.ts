@@ -6,6 +6,5 @@ import { ownerEmail } from "@/server/user";
 export async function GET() {
   await connection();
   const email = await ownerEmail();
-  if (!email) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   return NextResponse.json({ builds: listBuilds(email) }, { headers: { "cache-control": "private, no-store" } });
 }

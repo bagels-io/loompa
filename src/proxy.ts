@@ -1,10 +1,8 @@
-// Login. With GATE=sso every page and API route needs a bagels.io SSO sign-in; with GATE=key a
-// shared team link (?key=TEAM_KEY, then a cookie); with GATE=none (the default, and what tests
-// use) everything is open.
-// The signed-in user reaches pages and routes as request headers: see src/server/user.ts.
+// Who can open the app. GATE=key: anyone who opened the shared team link (?key=TEAM_KEY, then a
+// cookie); the landing and team pages stay public. GATE=none (the default, and what tests use):
+// everything is open. There are no accounts: see src/server/user.ts.
 import { NextResponse, type NextRequest } from "next/server";
 import { env } from "@/server/env";
-import { checkGate, gateLoginUrl } from "@/server/gate";
 import { TEAM_COOKIE, TEAM_COOKIE_MAX_AGE, cookieMatches, keyMatches, teamCookieValue } from "@/server/team-key";
 
 const DEVICE_ROUTES = new Set(["/api/captures", "/api/device"]);
@@ -12,12 +10,9 @@ const DEVICE_ROUTES = new Set(["/api/captures", "/api/device"]);
 /** The demo pages' folder: plain files from public/demo/. */
 export const isDemo = (pathname: string) => pathname.startsWith("/demo/") && !pathname.includes("..");
 
-export async function proxy(req: NextRequest) {
+export function proxy(req: NextRequest) {
   const headers = new Headers(req.headers);
-  // Never trust these from the outside: only the gate sets them.
-  for (const h of ["x-auth-user", "x-auth-name"]) headers.delete(h);
-  const gate = env().GATE;
-  if (gate === "none") return NextResponse.next({ request: { headers } });
+  if (env().GATE === "none") return NextResponse.next({ request: { headers } });
   // The demo's made-up city pages (public/demo/) are public: nothing in them is private, and
   // loompa's own server reads them when they're given as sources while finalizing an idea.
   if (isDemo(req.nextUrl.pathname)) return NextResponse.next({ request: { headers } });
@@ -29,24 +24,7 @@ export async function proxy(req: NextRequest) {
   if (req.nextUrl.pathname.startsWith("/api/factory/") && /^Bearer\s/i.test(req.headers.get("authorization") ?? "")) {
     return NextResponse.next({ request: { headers } });
   }
-  if (gate === "key") return teamKeyGate(req, headers);
-
-  const pathAndQuery = req.nextUrl.pathname + req.nextUrl.search;
-  const publicUrl = new URL(pathAndQuery, env().APP_URL ?? req.nextUrl.origin).toString();
-  const r = await checkGate(req.headers.get("cookie"), publicUrl);
-  if (r.status === 200 && r.user?.email) {
-    headers.set("x-auth-user", r.user.email);
-    headers.set("x-auth-name", r.user.name);
-    return NextResponse.next({ request: { headers } });
-  }
-  const isApi = req.nextUrl.pathname.startsWith("/api/");
-  if (r.status === 401 || r.status === 200) {
-    if (isApi) return NextResponse.json({ error: "Not signed in. Reload the page." }, { status: 401 });
-    return NextResponse.redirect(gateLoginUrl(publicUrl), 302);
-  }
-  if (r.status === 403) return new NextResponse("You don't have access to this app.", { status: 403 });
-  console.error(`SSO gate: unexpected response ${r.status}`);
-  return new NextResponse("Could not reach the login server. Please try again.", { status: 502 });
+  return teamKeyGate(req, headers);
 }
 
 function teamKeyGate(req: NextRequest, headers: Headers) {
@@ -70,8 +48,7 @@ function teamKeyGate(req: NextRequest, headers: Headers) {
     }
     return res;
   }
-  // The landing page is public; the app behind it is not.
-  // The landing and team pages are public.
+  // The landing and team pages are public; the app behind them is not.
   if (req.nextUrl.pathname === "/" || req.nextUrl.pathname === "/team")
     return NextResponse.next({ request: { headers } });
   if (cookieMatches(req.cookies.get(TEAM_COOKIE)?.value, teamKey)) return NextResponse.next({ request: { headers } });
@@ -85,6 +62,6 @@ function teamKeyGate(req: NextRequest, headers: Headers) {
 }
 
 export const config = {
-  // Static assets, the landing page's icon and the health check (deploy.sh calls /up) skip the gate.
+  // Static assets, the landing page's icon and the health check (deploy.sh calls /up) skip the check.
   matcher: ["/((?!_next/static|_next/image|favicon.png|apple-icon.png|icon.png|team/|up$).*)"],
 };

@@ -6,8 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { analysisEnabled, kickAnalysis } from "@/server/analysis";
 import { timeline } from "@/server/captures";
 import { listDevices } from "@/server/devices";
-import { env } from "@/server/env";
-import { currentUser } from "@/server/user";
+import { ownerEmail } from "@/server/user";
 
 // The app: what loompa has seen on your computers (screenshots, with what the AI saw in each),
 // and the computers that send them.
@@ -39,7 +38,7 @@ export default function AppHome() {
 }
 
 async function owner() {
-  return (await currentUser())?.email ?? (env().GATE !== "sso" ? "local" : null);
+  return await ownerEmail();
 }
 
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
