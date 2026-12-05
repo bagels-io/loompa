@@ -53,9 +53,7 @@ async function Library() {
             id: b.id,
             name: b.name,
             blurb: b.blurb,
-            checks: b.manifest?.checks ?? null,
             hasArt: b.has_art,
-            hasEvidence: b.has_evidence,
             height: b.manifest?.embed?.height,
           }))}
         />
