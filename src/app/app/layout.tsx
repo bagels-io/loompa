@@ -1,0 +1,15 @@
+import { AppTabs } from "@/components/app-tabs";
+import { Glow, SiteHeader } from "@/components/site-header";
+
+// Everything under /app: the menu bar with the three tabs, over the same glow as the landing page.
+export default function AppLayout({ children }: LayoutProps<"/app">) {
+  return (
+    <div className="relative flex min-h-dvh flex-col">
+      <Glow />
+      <SiteHeader href="/app">
+        <AppTabs />
+      </SiteHeader>
+      {children}
+    </div>
+  );
+}
