@@ -1,7 +1,6 @@
 import { after, connection } from "next/server";
 import { Suspense } from "react";
 import { ConnectMac, DisconnectMac } from "@/components/connect-mac";
-import { Glow, SiteHeader } from "@/components/site-header";
 import { Timeline } from "@/components/timeline";
 import { Skeleton } from "@/components/ui/skeleton";
 import { analysisEnabled, kickAnalysis, model } from "@/server/analysis";
@@ -14,38 +13,33 @@ import { currentUser } from "@/server/user";
 // and the Macs that send them.
 export default function AppHome() {
   return (
-    <div className="relative flex min-h-dvh flex-col">
-      <Glow />
-      <SiteHeader href="/app" />
+    <main className="mx-auto grid w-full max-w-6xl flex-1 gap-8 px-4 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <section className="grid min-w-0 content-start gap-6" aria-labelledby="activity">
+        <div className="grid gap-1">
+          <h1 id="activity" className="text-3xl font-semibold tracking-tight sm:text-4xl">
+            Activity
+          </h1>
+          <p className="text-muted-foreground">What loompa has seen on your Mac, newest first.</p>
+        </div>
+        <Suspense fallback={<TimelineSkeleton />}>
+          <Activity />
+        </Suspense>
+      </section>
 
-      <main className="mx-auto grid w-full max-w-6xl flex-1 gap-8 px-4 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <section className="grid min-w-0 content-start gap-6" aria-labelledby="activity">
-          <div className="grid gap-1">
-            <h1 id="activity" className="text-3xl font-semibold tracking-tight sm:text-4xl">
-              Activity
-            </h1>
-            <p className="text-muted-foreground">What loompa has seen on your Mac, newest first.</p>
-          </div>
-          <Suspense fallback={<TimelineSkeleton />}>
-            <Activity />
+      <aside className="order-first grid content-start gap-4 lg:sticky lg:top-17 lg:order-last lg:self-start">
+        <Panel title="Your Macs">
+          <Suspense fallback={<Skeleton className="h-14" />}>
+            <Devices />
           </Suspense>
-        </section>
-
-        <aside className="order-first grid content-start gap-4 lg:sticky lg:top-4 lg:order-last lg:self-start">
-          <Panel title="Your Macs">
-            <Suspense fallback={<Skeleton className="h-14" />}>
-              <Devices />
-            </Suspense>
-            <ConnectMac />
-          </Panel>
-          <Panel title="AI">
-            <Suspense fallback={<Skeleton className="h-10" />}>
-              <AiStatus />
-            </Suspense>
-          </Panel>
-        </aside>
-      </main>
-    </div>
+          <ConnectMac />
+        </Panel>
+        <Panel title="AI">
+          <Suspense fallback={<Skeleton className="h-10" />}>
+            <AiStatus />
+          </Suspense>
+        </Panel>
+      </aside>
+    </main>
   );
 }
 

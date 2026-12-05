@@ -71,7 +71,7 @@ export function Timeline({ items, aiEnabled }: { items: TimelineItem[]; aiEnable
     <div className="grid gap-8">
       {days.map((d) => (
         <section key={d.key} aria-label={d.label} className="grid gap-3">
-          <h2 className="sticky top-0 z-10 -mx-1 bg-background/70 px-1 py-1 text-sm font-medium text-muted-foreground backdrop-blur">
+          <h2 className="sticky top-[calc(2.875rem+max(0.75rem,env(safe-area-inset-top)))] z-10 -mx-1 bg-background/70 px-1 py-1 text-sm font-medium text-muted-foreground backdrop-blur">
             {d.label}
           </h2>
           <ol className="grid gap-3" aria-label={`Screenshots, ${d.label}`}>
