@@ -44,29 +44,29 @@ final class MenuController: NSObject, NSMenuDelegate {
     /// under the icon when it is showing, else at the pointer, since a crowded menu bar or the
     /// notch can hide it.
     func showMenu() {
-        if let button = statusItem.button, let window = button.window,
-           window.occlusionState.contains(.visible), NSScreen.screens.contains(where: { $0.frame.intersects(window.frame) }) {
-            button.performClick(nil)
+        rebuild()
+        NSApp.activate()
+        // Clicking the status button from code doesn't open its menu on macOS 27 (the menu bar
+        // items live in another process), so pop the same menu up under the icon ourselves.
+        if let window = statusItem.button?.window, window.occlusionState.contains(.visible),
+           let screen = NSScreen.screens.first(where: { $0.frame.intersects(window.frame) }) {
+            let x = min(window.frame.minX, screen.visibleFrame.maxX - menu.size.width)
+            menu.popUp(positioning: nil, at: NSPoint(x: x, y: window.frame.minY - 4), in: nil)
         } else {
-            rebuild()
             menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
         }
     }
 
+    /// Kept short: what needs doing (an error, Screen Recording, connecting), Pause or Resume,
+    /// how often, the web app, Disconnect, Quit.
     private func rebuild() {
         menu.removeAllItems()
         handlers.removeAll()
 
-        menu.addItem(info(headline(), bold: true))
-        if let who = Settings.connectedAs, watcher.connected {
-            let host = URL(string: Settings.server)?.host ?? Settings.server
-            menu.addItem(info("\(who) · \(host)"))
+        if let error = watcher.lastError {
+            menu.addItem(info(error, color: .systemRed))
+            menu.addItem(.separator())
         }
-        menu.addItem(info(activity()))
-        if watcher.waiting > 0 { menu.addItem(info("\(watcher.waiting) waiting to send")) }
-        if let error = watcher.lastError { menu.addItem(info(error, color: .systemRed)) }
-
-        menu.addItem(.separator())
         if !watcher.hasScreenAccess {
             add("Allow Screen Recording…", symbol: "lock.shield") { [watcher] in watcher.requestScreenAccess() }
         }
@@ -74,25 +74,18 @@ final class MenuController: NSObject, NSMenuDelegate {
             if watcher.isPaused {
                 add("Resume", symbol: "play.fill") { [watcher] in watcher.resume() }
             } else {
-                add("Pause for an Hour", symbol: "pause") { [watcher] in watcher.pause(for: 3600) }
                 add("Pause", symbol: "pause.fill") { [watcher] in watcher.pause(for: nil) }
             }
-            let now = add("Take a Screenshot Now", symbol: "camera.viewfinder") { [watcher] in watcher.capture() }
-            now.isEnabled = watcher.hasScreenAccess && !watcher.busy
-        }
-
-        let every = NSMenuItem(title: "Every \(Self.minutes(Settings.intervalMinutes))", action: nil, keyEquivalent: "")
-        every.image = NSImage(systemSymbolName: "timer", accessibilityDescription: nil)
-        let sub = NSMenu()
-        for m in Settings.intervals {
-            let item = add(Self.minutes(m), to: sub) { [watcher] in watcher.setInterval(m) }
-            item.state = m == Settings.intervalMinutes ? .on : .off
-        }
-        every.submenu = sub
-        menu.addItem(every)
-
-        menu.addItem(.separator())
-        if watcher.connected {
+            let every = NSMenuItem(title: "Every \(Self.minutes(Settings.intervalMinutes))", action: nil, keyEquivalent: "")
+            every.image = NSImage(systemSymbolName: "timer", accessibilityDescription: nil)
+            let sub = NSMenu()
+            for m in Settings.intervals {
+                let item = add(Self.minutes(m), to: sub) { [watcher] in watcher.setInterval(m) }
+                item.state = m == Settings.intervalMinutes ? .on : .off
+            }
+            every.submenu = sub
+            menu.addItem(every)
+            menu.addItem(.separator())
             if let url = URL(string: Settings.server.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/app") {
                 add("Open Loompa", symbol: "safari") { NSWorkspace.shared.open(url) }
             }
@@ -100,32 +93,11 @@ final class MenuController: NSObject, NSMenuDelegate {
         } else {
             add("Connect to Loompa…", symbol: "link") { [weak self] in self?.showConnect() }
         }
-        let login = add("Open at Login") { [watcher] in watcher.setOpensAtLogin(!watcher.opensAtLogin) }
-        login.state = watcher.opensAtLogin ? .on : .off
 
         menu.addItem(.separator())
         menu.addItem(info(Self.version))
         let quit = NSMenuItem(title: "Quit Loompa", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.addItem(quit)
-    }
-
-    private func headline() -> String {
-        if !watcher.connected { return "Not connected" }
-        if Settings.paused { return "Paused" }
-        if let until = Settings.pausedUntil, until > Date() {
-            return "Paused until \(until.formatted(date: .omitted, time: .shortened))"
-        }
-        if !watcher.hasScreenAccess { return "Needs Screen Recording permission" }
-        return "Watching every \(Self.minutes(Settings.intervalMinutes))"
-    }
-
-    private func activity() -> String {
-        if watcher.busy { return "Taking a screenshot…" }
-        var parts: [String] = []
-        if let t = watcher.lastCapture { parts.append("Last screenshot \(Self.ago(t))") }
-        else { parts.append("No screenshot yet") }
-        if let skip = watcher.lastSkip, watcher.connected, !watcher.isPaused { parts.append("now skipping: \(skip.lowercased())") }
-        return parts.joined(separator: ", ")
     }
 
     // MARK: dialogs
@@ -166,12 +138,6 @@ final class MenuController: NSObject, NSMenuDelegate {
 
     static func minutes(_ m: Int) -> String { m == 1 ? "minute" : "\(m) minutes" }
 
-    static func ago(_ date: Date) -> String {
-        if Date().timeIntervalSince(date) < 60 { return "just now" }
-        let f = RelativeDateTimeFormatter()
-        f.unitsStyle = .full
-        return f.localizedString(for: date, relativeTo: Date())
-    }
 
     private func info(_ title: String, bold: Bool = false, color: NSColor = .secondaryLabelColor) -> NSMenuItem {
         let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")

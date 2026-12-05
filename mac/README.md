@@ -40,7 +40,7 @@ notarized: on macOS 15+ people open it once, then allow it in System Settings �
 | `Watcher.swift` | The loop: timer, skip rules, capture → queue → send, pairing, pause. |
 | `Capturer.swift` | ScreenCaptureKit screenshot of every display (longest edge 1920 px, JPEG q0.6), front app and window title; idle/lock checks. |
 | `Uploader.swift` | On-disk queue (`~/Library/Application Support/Loompa/Queue`, max 1000) and the HTTP API. |
-| `Menu.swift` | Menu-bar eye and its menu; connect/disconnect dialogs. |
+| `Menu.swift` | Menu bar icon and its short menu (Pause, interval, Open Loompa, Disconnect, Quit); Connect dialog. Opens at login once connected. |
 | `Settings.swift` | UserDefaults, and the device token in a 0600 file (not the Keychain: no prompt per rebuild). |
 
 No screenshot when: paused, not connected, no Screen Recording permission, display asleep, screen

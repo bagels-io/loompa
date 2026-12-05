@@ -194,6 +194,12 @@ final class Watcher {
         lastSkip = nil
         log.info("connected to \(server, privacy: .public) as \(Settings.connectedAs ?? "?", privacy: .public)")
         if !hasScreenAccess { requestScreenAccess() }
+        // Open at Login, once, on the first connect: it is meant to run all day. (The menu no
+        // longer has the switch; System Settings → General → Login Items turns it off.)
+        if !UserDefaults.standard.bool(forKey: "loginItemSet") {
+            UserDefaults.standard.set(true, forKey: "loginItemSet")
+            setOpensAtLogin(true)
+        }
         changed()
         drain()
     }
