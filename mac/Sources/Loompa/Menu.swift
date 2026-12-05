@@ -19,15 +19,19 @@ final class MenuController: NSObject, NSMenuDelegate {
         updateIcon()
     }
 
+    /// The glyph from the app icon; its wrapper pulls down while a screenshot is taken, it is
+    /// dimmed while paused or not connected, and a warning sign replaces it on trouble.
     private func updateIcon() {
-        let name: String
-        if watcher.busy { name = "eye.fill" }
-        else if !watcher.connected || watcher.isPaused { name = "eye.slash" }
-        else if watcher.lastError != nil || !watcher.hasScreenAccess { name = "eye.trianglebadge.exclamationmark" }
-        else { name = "eye" }
-        let image = NSImage(systemSymbolName: name, accessibilityDescription: "Loompa")
-        image?.isTemplate = true
-        statusItem.button?.image = image
+        guard let button = statusItem.button else { return }
+        let trouble = watcher.connected && !watcher.isPaused && (watcher.lastError != nil || !watcher.hasScreenAccess)
+        if trouble {
+            let warning = NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: "Loompa needs attention")
+            warning?.isTemplate = true
+            button.image = warning
+        } else {
+            button.image = watcher.busy ? MenuIcon.busy : MenuIcon.normal
+        }
+        button.appearsDisabled = !watcher.connected || watcher.isPaused
     }
 
     // MARK: NSMenuDelegate
@@ -216,5 +220,21 @@ enum Dialogs {
         let t = tokenField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !s.isEmpty, !t.isEmpty else { return nil }
         return (s, t)
+    }
+}
+
+/// Resources/MenuIcon*Template*.png, made by design/make-icons.swift.
+@MainActor
+enum MenuIcon {
+    static let normal = load("MenuIconTemplate")
+    static let busy = load("MenuIconBusyTemplate")
+
+    private static func load(_ name: String) -> NSImage {
+        let image = Bundle.main.image(forResource: name)
+            ?? NSImage(systemSymbolName: "square.grid.2x2", accessibilityDescription: nil)!
+        image.size = NSSize(width: 18, height: 18)
+        image.isTemplate = true
+        image.accessibilityDescription = "Loompa"
+        return image
     }
 }

@@ -13,6 +13,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp .build/release/Loompa "$APP/Contents/MacOS/Loompa"
 cp Info.plist "$APP/Contents/Info.plist"
+cp AppIcon.icns Resources/* "$APP/Contents/Resources/"
 # Stamp the commit this was built from; the menu shows it next to the version.
 COMMIT=$(git rev-parse --short HEAD 2>/dev/null || true)
 [ -n "$COMMIT" ] && [ -n "$(git status --porcelain . 2>/dev/null)" ] && COMMIT="$COMMIT+"
