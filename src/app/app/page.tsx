@@ -2,7 +2,6 @@ import { after, connection } from "next/server";
 import { Suspense } from "react";
 import { ConnectMac, DisconnectMac } from "@/components/connect-mac";
 import { Glow, SiteHeader } from "@/components/site-header";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { Timeline } from "@/components/timeline";
 import { Skeleton } from "@/components/ui/skeleton";
 import { analysisEnabled, kickAnalysis, model } from "@/server/analysis";
@@ -17,9 +16,7 @@ export default function AppHome() {
   return (
     <div className="relative flex min-h-dvh flex-col">
       <Glow />
-      <SiteHeader href="/app">
-        <ThemeToggle />
-      </SiteHeader>
+      <SiteHeader href="/app" />
 
       <main className="mx-auto grid w-full max-w-6xl flex-1 gap-8 px-4 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <section className="grid min-w-0 content-start gap-6" aria-labelledby="activity">

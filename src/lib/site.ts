@@ -5,5 +5,4 @@ export const site = {
   repo: "https://github.com/bagels-io/loompa",
   // The Mac app: a zipped Loompa.app attached to the latest GitHub release, under this asset name.
   macDownload: "https://github.com/bagels-io/loompa/releases/latest/download/Loompa.zip",
-  macReleases: "https://github.com/bagels-io/loompa/releases",
 };
