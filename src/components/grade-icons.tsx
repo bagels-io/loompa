@@ -19,21 +19,34 @@ export function ChocolateBar({ className, filled = true }: IconProps) {
   );
 }
 
-/** A small worker's face with a tuft of hair: the effort grade (more faces, more work). */
+/** An Oompa-Loompa: orange face, white eyebrows, a swirl of green hair. The effort grade (more
+ * faces, more work). In colour, unlike the other grades; an unfilled one is a faded grey. */
 export function LoompaFace({ className, filled = true }: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden className={cn("size-4", !filled && "opacity-20", className)}>
-      <path fill="currentColor" d="M8 6.2c-.6-1.8.6-3.6 2-3.2.4-1.3 2.4-1.3 2.8 0 1.6-.6 3 1.2 2.4 3.2Z" />
-      <circle cx="12" cy="13.5" r="8" fill="currentColor" />
-      <circle cx="9" cy="12.3" r="1.25" fill="var(--color-card)" />
-      <circle cx="15" cy="12.3" r="1.25" fill="var(--color-card)" />
+    <svg viewBox="0 0 24 24" aria-hidden className={cn("size-4", !filled && "opacity-25 grayscale", className)}>
+      {/* hair: a round green mop with the curl on top */}
+      <ellipse cx="12" cy="12.6" rx="9.6" ry="8.2" fill="#2f9e44" />
+      <circle cx="12" cy="4.2" r="2.9" fill="#2f9e44" />
       <path
-        d="M8.6 15.8c1.9 2 4.9 2 6.8 0"
+        d="M12.9 3.3a1 1 0 1 0-.6 1.9 1.9 1.9 0 0 0 1.6-2.6"
         fill="none"
-        stroke="var(--color-card)"
+        stroke="#1d6e2c"
+        strokeWidth=".9"
+        strokeLinecap="round"
+      />
+      {/* face */}
+      <circle cx="12" cy="14.6" r="6.9" fill="#ef8a3c" />
+      {/* white eyebrows */}
+      <path
+        d="M7.9 11.6q1.4-1 2.8 0M13.3 11.6q1.4-1 2.8 0"
+        fill="none"
+        stroke="#fff"
         strokeWidth="1.5"
         strokeLinecap="round"
       />
+      <circle cx="9.4" cy="13.5" r="1" fill="#302326" />
+      <circle cx="14.6" cy="13.5" r="1" fill="#302326" />
+      <path d="M9 16.6c1.7 1.8 4.3 1.8 6 0" fill="none" stroke="#302326" strokeWidth="1.3" strokeLinecap="round" />
     </svg>
   );
 }
