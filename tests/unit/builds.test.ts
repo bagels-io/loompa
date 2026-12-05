@@ -14,6 +14,7 @@ import {
   loadAppData,
   queueBuild,
   reportStatus,
+  requeueBuild,
   saveAppData,
   saveEvidence,
   takeNextBuild,
@@ -95,6 +96,21 @@ describe("builds for the factory", () => {
     expect(finishBuild(b.id, { ok: false, reason: "held at review: 2 check(s) fail" })).toBe(true);
     expect(getBuild(b.id)).toMatchObject({ status: "failed", reason: "held at review: 2 check(s) fail" });
     expect(widgetHtml("a@example.com", b.id)).toBeNull();
+  });
+
+  it("can put a build back in the queue, without its earlier result", () => {
+    const b = queueBuild("a@example.com", { name: "Permit checker", prd });
+    expect(requeueBuild(b.id)).toBe(false); // already waiting
+    takeNextBuild();
+    finishBuild(b.id, { ok: true, manifest: { name: "Somebody else's app" }, widget_html: widget });
+    expect(widgetHtml("a@example.com", b.id)).toBe(widget);
+
+    expect(requeueBuild(b.id)).toBe(true);
+    expect(getBuild(b.id)).toMatchObject({ status: "queued", manifest: null, stages: [], reason: "" });
+    expect(widgetHtml("a@example.com", b.id)).toBeNull();
+    // The factory gets the same PRD again.
+    expect(takeNextBuild()).toMatchObject({ id: b.id, prd });
+    expect(requeueBuild(9999)).toBe(false);
   });
 
   it("keeps what an app saves, per user", () => {

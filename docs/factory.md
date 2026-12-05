@@ -38,6 +38,15 @@ Apps tab: a tile per app        ◄── GET /api/apps/<id>/art       its illus
 
 4. Watch the Factory panel on the Ideas tab; the app appears on the Apps tab when it is done.
 
+## Building something again
+
+A build that failed, came back wrong, or was left "building" by a worker that died can be put back in the
+queue. Its earlier result is dropped and the factory builds it again from the same PRD:
+
+```sh
+curl -X POST https://<this app>/api/factory/jobs/<build id>/requeue -H "authorization: Bearer $FACTORY_TOKEN"
+```
+
 ## Connecting the Ideas tab
 
 When an idea is approved, call `queueBuild` (`src/server/builds.ts`) with its name, one-line description and
