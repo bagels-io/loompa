@@ -1,6 +1,8 @@
 import { Download, Play } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { LandingSounds } from "@/components/landing-sounds";
+import { PitchVideo as PitchVideoPlayer } from "@/components/pitch-video";
 import { GitHubIcon, Glow, SiteHeader } from "@/components/site-header";
 import { buttonVariants } from "@/components/ui/button";
 import { site } from "@/lib/site";
@@ -10,6 +12,7 @@ export default function Landing() {
   return (
     <div className="relative flex min-h-dvh flex-col overflow-hidden">
       <Glow />
+      <LandingSounds />
       <SiteHeader>
         <Link href="/team" className={buttonVariants({ variant: "ghost", size: "sm" })}>
           Team
@@ -45,10 +48,7 @@ export default function Landing() {
               {site.name} shows an organisation how its people really spend their time, finds the work they repeat, and
               builds the small apps that take it off their plate.
             </p>
-            <p className="max-w-xl text-base font-medium text-balance sm:text-lg">
-              User research that runs itself: evidence instead of anecdotes, and a spec ready to build.
-            </p>
-            <a href={site.macDownload} className={buttonVariants({ size: "lg" })}>
+            <a href={site.macDownload} data-sound="chime" className={buttonVariants({ size: "lg" })}>
               <Download aria-hidden />
               Download for Mac
             </a>
@@ -64,19 +64,19 @@ export default function Landing() {
 const STEPS = [
   {
     title: "It watches the work",
-    text: "With consent, a small Mac app takes a screenshot every few minutes. AI reads each one: the system, the task, the details. Sensitive screens are left out.",
+    text: "With your OK, a small app on your Mac snaps your screen every few minutes and notes what you were doing. Anything private is left out.",
     image: "/landing/activity.webp",
     alt: "loompa's Activity tab: a permit clerk's morning, each screenshot described: checking an application, looking up a parcel, reading the zoning code.",
   },
   {
     title: "It spots the opportunities",
-    text: "It groups the screenshots into patterns of repeated work, with how often and how long, and proposes the app each one points to, graded for impact, effort and confidence.",
+    text: "It notices the jobs you do again and again, and how much time they take, then suggests a simple app for each one.",
     image: "/landing/ideas.webp",
     alt: "loompa's Ideas tab: a permit checker idea graded five chocolate bars for impact, one Oompa-Loompa for effort and five eyes for confidence.",
   },
   {
     title: "It builds the apps",
-    text: "Approve an idea and confirm a few pre-filled answers. The factory writes the spec from the team's own rules, builds the app, tests it and adds it to the library.",
+    text: "Pick the idea you like and answer a few quick questions. loompa builds the app, checks it works, and hands it to your team.",
     image: "/landing/app.webp",
     alt: "A permit intake app loompa built: the address and parcel match, all attachments are there, the height does not comply and the lot coverage complies.",
   },
@@ -91,7 +91,7 @@ function HowItWorks() {
       </h2>
       <ol className="grid gap-8 md:grid-cols-3 md:gap-6">
         {STEPS.map((s, i) => (
-          <li key={s.title} className="grid content-start gap-4">
+          <li key={s.title} data-sound-in-view="rustle" className="grid content-start gap-4">
             <div className="overflow-hidden rounded-2xl border bg-card shadow-lg">
               <Image src={s.image} alt={s.alt} width={960} height={720} className="aspect-[4/3] w-full object-cover" />
             </div>
@@ -117,7 +117,7 @@ function PitchVideo() {
     <section aria-label="The 90-second pitch" className="w-full max-w-4xl">
       <div className="aspect-video w-full overflow-hidden rounded-3xl bg-plum shadow-2xl ring-4 ring-gold/80">
         {site.pitchVideo ? (
-          <video src={site.pitchVideo} controls playsInline preload="metadata" className="size-full" />
+          <PitchVideoPlayer src={site.pitchVideo} />
         ) : (
           <div className="grid size-full place-items-center bg-[radial-gradient(60%_60%_at_50%_45%,rgb(101_44_144/0.55),transparent_75%)] p-6 text-center">
             <div className="grid justify-items-center gap-4">
