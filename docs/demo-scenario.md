@@ -1,6 +1,6 @@
 # Demo scenario: the Kestrel Falls permit desk
 
-One repetitive job, done on camera, that lumpa should notice, propose an app for, build, test and hand
+One repetitive job, done on camera, that loompa should notice, propose an app for, build, test and hand
 back, using every stage in [product-brief.md](product-brief.md). It fits the hackathon's **AI for
 Local Governments** request.
 
@@ -20,7 +20,7 @@ accepted. For every application, the clerk:
    acceptance when everything passes);
 6. clicks **Mark as reviewed** in ePermits.
 
-Three systems, one sum and a nearly identical letter, every time. That's the friction lumpa should
+Three systems, one sum and a nearly identical letter, every time. That's the friction loompa should
 find.
 
 ## The demo world (`demo/kestrel-falls/`)
@@ -37,7 +37,7 @@ find.
 
 Open the pages straight from disk in Chrome or Safari (no server). Each page sets a window title such
 as `ePermits · BP-26-0142 · 52 Quarry Street`, so the Mac app's window-title metadata is informative.
-`expected.json` is our answer key: never show it on screen, and never give it to lumpa's factory.
+`expected.json` is our answer key: never show it on screen, and never give it to loompa's factory.
 
 ### The rules
 
@@ -59,7 +59,7 @@ passes.
 | BP-26-0157  | 2 (held back) | R-1, 410 m² | Too tall: 9.8 m, limit 9.0 m. Coverage is **exactly** 40% and must pass |
 
 The three recorded applications cover every rule. The held-back one is never recorded: we use it at
-the end to show the generated app works on an application lumpa never saw, including a boundary
+the end to show the generated app works on an application loompa never saw, including a boundary
 case.
 
 ## Recording script (stage 1: capture)
@@ -83,7 +83,7 @@ duplicates are dropped. If live capture fails on the day, use this recording and
 
 ## What each stage should produce
 
-These are targets for each owner to aim at, not output to hardcode. lumpa must reach them from the
+These are targets for each owner to aim at, not output to hardcode. loompa must reach them from the
 screenshots.
 
 ### Stage 2: understanding (captures → observations → sessions)
@@ -136,7 +136,7 @@ The Factory screen shows each step as it really happens:
    table as data (zones, max height, max coverage, required drawings), the parcels seen, the inputs,
    the letter wording, and "a value exactly at a limit passes".
 3. **Test cases from what was observed.** The clerk's own work is the answer key: the application
-   screens are the inputs, and the letters the clerk typed are the expected outputs. lumpa should
+   screens are the inputs, and the letters the clerk typed are the expected outputs. loompa should
    build its acceptance tests from those, not from `expected.json`.
 4. **Generate** one self-contained HTML/JS app.
 5. **Validate:** it loads in the sandbox without errors, the observed test cases pass, and a security
@@ -151,18 +151,18 @@ rules table visible and editable, because rules change.
 ### Stage 5: use and confirm
 
 1. Open the Permit checker from My Apps.
-2. Open ePermits with `?week=2`, the application lumpa never saw.
+2. Open ePermits with `?week=2`, the application loompa never saw.
 3. Enter BP-26-0157 (parcel KF-221-030: R-1, 410 m²; height 9.8 m; footprint 164 m²; all three
-   drawings). Expect height to fail and coverage, exactly 40%, to pass. A parcel lumpa never saw
+   drawings). Expect height to fail and coverage, exactly 40%, to pass. A parcel loompa never saw
    means the app needs a zone and lot area field the clerk can fill in when the parcel isn't known.
 4. Compare with `expected.json`, then mark the app as working. If anything is wrong, say so on stage
    and report it as a failed check rather than hiding it.
 
 ## Pitch hooks
 
-- **Theme fit:** lumpa takes over the stages before and after code (working out requirements, spec,
+- **Theme fit:** loompa takes over the stages before and after code (working out requirements, spec,
   testing, security checks), not just code generation, and the product it builds addresses AI for
   Local Governments.
-- **The wow moment:** nobody asked for a permit checker, and nobody typed the rules in. lumpa read
+- **The wow moment:** nobody asked for a permit checker, and nobody typed the rules in. loompa read
   them off the screen, learned the letter from the clerk's own letters, and tested the app on an
   application it had never seen.
