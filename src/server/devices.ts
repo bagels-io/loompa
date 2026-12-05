@@ -74,3 +74,14 @@ export function revokeDevice(userEmail: string, id: number): boolean {
     ).changes > 0
   );
 }
+
+export const DeviceName = z.object({ name: z.string().trim().min(1).max(60) });
+
+/** Renames one of this user's connected computers. */
+export function renameDevice(userEmail: string, id: number, input: unknown): boolean {
+  const { name } = DeviceName.parse(input);
+  return (
+    run("UPDATE devices SET name = ? WHERE id = ? AND user_email = ? AND revoked_at IS NULL", name, id, userEmail)
+      .changes > 0
+  );
+}
