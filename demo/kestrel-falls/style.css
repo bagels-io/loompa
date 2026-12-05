@@ -109,17 +109,9 @@ a {
   background: #fdf1cf;
   color: #6d5208;
 }
-.badge.overlay {
-  background: #fde0dc;
-  color: #8a2417;
-}
 .badge.done {
   background: #dcefe0;
   color: #1d5c2c;
-}
-.badge.back {
-  background: #fde7cf;
-  color: #7a4205;
 }
 button {
   font: inherit;

@@ -45,9 +45,6 @@
         }
         document.title = `Parcel ${p.id} · ${p.address} · Parcel Viewer`;
         const d = KF.code.districts[p.zone];
-        const overlays = p.overlays.length
-          ? p.overlays.map((o) => `<span class="badge overlay">${o} — ${KF.code.overlays[o].name}</span>`).join(" ")
-          : '<span class="muted">None</span>';
         // A rough lot sketch: just a shape, not to scale.
         const w = Math.round(Math.sqrt(p.lotArea) * 9);
         out.innerHTML = `
@@ -64,7 +61,6 @@
                 <dt>Owner of record</dt><dd>${esc(p.owner)}</dd>
                 <dt>Lot area</dt><dd>${p.lotArea} m²</dd>
                 <dt>Zoning district</dt><dd><span class="badge zone">${p.zone}</span> ${d.name}</dd>
-                <dt>Overlay districts</dt><dd>${overlays}</dd>
                 <dt>Zoning standards</dt><dd><a href="code.html#district-${p.zone}" target="code">Title 17, ${p.zone} standards</a></dd>
               </dl>
             </div>

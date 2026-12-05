@@ -46,22 +46,16 @@
       // Which applications show: batch 1 (the recording) by default, batch 2 with ?week=2.
       const week = new URLSearchParams(location.search).get("week") === "2" ? 2 : 1;
       const apps = KF.applications.filter((a) => a.batch === week);
-      // Decisions are kept in this browser only; where storage is blocked they last until reload.
-      let decisions = {};
+      // Which applications were marked reviewed, kept in this browser only; where storage is
+      // blocked they last until reload.
+      let reviewed = {};
       try {
-        decisions = JSON.parse(localStorage.getItem("kf-decisions") || "{}");
+        reviewed = JSON.parse(localStorage.getItem("kf-reviewed") || "{}");
       } catch {}
       const esc = (s) =>
         String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-      const m = (n) => `${n.toFixed(1)} m`;
-
-      function status(id) {
-        const d = decisions[id];
-        if (!d) return '<span class="badge">Awaiting review</span>';
-        return d === "accept"
-          ? '<span class="badge done">Accepted for plan review</span>'
-          : '<span class="badge back">Returned for corrections</span>';
-      }
+      const status = (id) =>
+        reviewed[id] ? '<span class="badge done">Reviewed</span>' : '<span class="badge">Awaiting review</span>';
 
       function renderInbox(selected) {
         document.getElementById("inbox").innerHTML = apps
@@ -88,34 +82,20 @@
             ${row("Site address", esc(a.address))}
             ${row("Parcel number (APN)", `<a href="parcels.html#${a.parcel}" target="parcels">${a.parcel}</a>`)}
             ${row("Description of work", esc(a.work))}
-            ${row("Proposed use", esc(a.use))}
-            ${row("Dwelling units", a.units)}
-            ${row("Commercial floor area", `${a.commercialArea} m²`)}
-            ${row("Building height", m(a.height))}
-            ${row("Front setback", m(a.front))}
-            ${row("Side setback (smallest)", m(a.side))}
-            ${row("Rear setback", m(a.rear))}
+            ${row("Building height", `${a.height.toFixed(1)} m`)}
             ${row("Building footprint", `${a.footprint} m²`)}
-            ${row("Off-street parking spaces", a.parking)}
             ${row("Attached documents", a.documents.map((d) => `<span class="doc">${esc(d)}</span>`).join(""))}
           </dl>
-          <h2 style="margin-top:20px">Intake decision</h2>
-          <p>
-            <label><input type="radio" name="d" value="accept" /> Complete — accept for plan review</label><br />
-            <label><input type="radio" name="d" value="corrections" /> Return to applicant for corrections</label>
-          </p>
-          <p><textarea rows="3" cols="60" placeholder="Internal note (optional)"></textarea></p>
-          <button id="record">Record decision</button> <span id="saved" class="muted"></span>`;
-        const current = decisions[a.id];
-        if (current) document.querySelector(`input[value="${current}"]`).checked = true;
-        document.getElementById("record").onclick = () => {
-          const picked = document.querySelector('input[name="d"]:checked');
-          if (!picked) return;
-          decisions[a.id] = picked.value;
+          <p style="margin-top:20px">
+            <button id="mark">Mark as reviewed</button> <span id="saved" class="muted"></span>
+          </p>`;
+        if (reviewed[a.id]) document.getElementById("saved").textContent = "Reviewed.";
+        document.getElementById("mark").onclick = () => {
+          reviewed[a.id] = true;
           try {
-            localStorage.setItem("kf-decisions", JSON.stringify(decisions));
+            localStorage.setItem("kf-reviewed", JSON.stringify(reviewed));
           } catch {}
-          document.getElementById("saved").textContent = "Decision recorded.";
+          document.getElementById("saved").textContent = "Reviewed.";
           renderInbox(a.id);
         };
       }
