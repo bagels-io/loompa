@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { analyzeCapture, type Describer } from "@/server/analysis";
 import { listBuilds } from "@/server/builds";
-import { saveCapture } from "@/server/captures";
+import { deleteCaptures, saveCapture } from "@/server/captures";
 import { get, openDb, useDb } from "@/server/db";
 import { createDevice, deviceForToken } from "@/server/devices";
 import {
@@ -168,6 +168,21 @@ describe("looking for ideas", () => {
     // 5 min saved is under the 6 min the work took each time, so it stands.
     expect(idea).toMatchObject({ minutes_saved: 5, times_per_week: 10, hours_per_month: 3.6, status: "new" });
     expect(idea.pattern?.id).toBe(p.id);
+  });
+
+  it("leaves deleted screenshots out of an idea's evidence", async () => {
+    const ids = [await shot(120), await shot(116), await shot(60), await shot(52)];
+    await runDiscovery(
+      start(),
+      fake(
+        answer([
+          [ids[0], ids[1]],
+          [ids[2], ids[3]],
+        ]),
+      ),
+    );
+    deleteCaptures(USER, [ids[1], ids[2]]);
+    expect(discoveryState(USER).ideas[0].evidence).toEqual([ids[0], ids[3]]);
   });
 
   it("caps the time saved at the time the work was seen to take", async () => {
